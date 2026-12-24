@@ -1201,11 +1201,11 @@ pub unsafe fn fchmodat<P: AsRef<Path>>(dirfd: i32, filename: P, mode: mode_t) ->
 /// # Example
 ///
 /// ```
-/// let filename = "/tmp/nc-fchown";
+/// let filename = format!("/tmp/nc-fchown-{}", unsafe { nc::getpid() });
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
-///         filename,
+///         filename.as_str(),
 ///         nc::O_CREAT | nc::O_WRONLY | nc::O_TRUNC,
 ///         0o644
 ///     )
@@ -1213,11 +1213,14 @@ pub unsafe fn fchmodat<P: AsRef<Path>>(dirfd: i32, filename: P, mode: mode_t) ->
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
 /// let ret = unsafe { nc::fchown(fd, 0, 0) };
-/// assert!(ret.is_err());
-/// assert_eq!(ret, Err(nc::EPERM));
+/// if unsafe { nc::geteuid() } == 0 {
+///     assert!(ret.is_ok());
+/// } else {
+///     assert_eq!(ret, Err(nc::EPERM));
+/// }
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
-/// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, filename, 0) };
+/// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, filename.as_str(), 0) };
 /// assert!(ret.is_ok());
 /// ```
 pub unsafe fn fchown(fd: i32, user: uid_t, group: gid_t) -> Result<(), Errno> {

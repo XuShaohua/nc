@@ -13,16 +13,17 @@ fn main() -> Result<(), nc::Errno> {
     #[cfg(target_os = "freebsd")]
     let queue_len: i32 = 1;
 
+    let queue_len_ptr = std::ptr::from_ref(&queue_len).cast::<std::ffi::c_void>();
     let ret = unsafe {
         nc::setsockopt(
             socket_fd,
             nc::IPPROTO_TCP,
             nc::TCP_FASTOPEN,
-            &queue_len as *const i32 as *const _,
-            std::mem::size_of_val(&queue_len) as nc::socklen_t,
+            queue_len_ptr,
+            nc::socklen_t::try_from(std::mem::size_of_val(&queue_len)).unwrap_or_default(),
         )
     };
-    assert!(ret.is_ok());
+    ret?;
 
     unsafe { nc::close(socket_fd) }
 }

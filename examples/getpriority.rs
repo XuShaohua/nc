@@ -3,7 +3,10 @@
 // in the LICENSE file.
 
 fn main() {
-    unsafe { nc::setpriority(nc::PRIO_PROCESS, 0, -5).expect("Failed to set priority to -5!") };
+    let ret = unsafe { nc::setpriority(nc::PRIO_PROCESS, 0, -5) };
+    if let Err(errno) = ret {
+        eprintln!("Failed to set priority: {}", nc::strerror(errno));
+    }
     let prio = unsafe { nc::getpriority(nc::PRIO_PROCESS, 0) };
-    println!("prio: {:?}", prio);
+    println!("prio: {prio:?}");
 }

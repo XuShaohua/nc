@@ -20,8 +20,10 @@ fn call_date() {
 
 fn call_id() {
     let ret = unsafe { nc::openat(nc::AT_FDCWD, "/usr/bin/id", nc::O_RDONLY | nc::O_CLOEXEC, 0) };
-    assert!(ret.is_ok());
-    let fd = ret.unwrap();
+    let Ok(fd) = ret else {
+        eprintln!("openat() failed");
+        return;
+    };
     let args = ["id", "-u", "-n"];
     let env = ["DISPLAY=:0"];
     let ret = unsafe { nc::execveat(fd, "", &args, &env, nc::AT_EMPTY_PATH) };

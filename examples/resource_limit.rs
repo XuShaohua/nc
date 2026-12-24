@@ -36,7 +36,7 @@ fn set_file_limit() {
 
 fn main() {
     let pid = unsafe { nc::getpid() };
-    println!("pid: {}", pid);
+    println!("pid: {pid}");
 
     get_file_limit();
     set_file_limit();

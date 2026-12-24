@@ -3,7 +3,7 @@
 // in the LICENSE file.
 
 #[cfg(target_os = "linux")]
-mod imp {
+pub mod imp {
     use std::sync::atomic::{AtomicU32, Ordering};
     use std::thread;
     use std::time::Duration;
@@ -46,7 +46,7 @@ mod imp {
 }
 
 #[cfg(not(target_os = "linux"))]
-mod imp {
+pub mod imp {
     pub(super) fn run_main() {
         // do nothing
     }

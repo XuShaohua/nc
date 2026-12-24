@@ -10,15 +10,14 @@ fn main() -> Result<(), nc::Errno> {
             socket_fd,
             nc::SOL_SOCKET,
             nc::SO_BINDTODEVICE,
-            interface_name.as_ptr() as *const _,
-            interface_name.len() as nc::socklen_t,
+            interface_name.as_ptr().cast(),
+            nc::socklen_t::try_from(interface_name.len()).unwrap_or_default(),
         )
     };
     match ret {
         Err(errno) => eprintln!("socket() err: {}", nc::strerror(errno)),
-        Ok(_) => println!("Now socket is bind to {}", interface_name),
+        Ok(()) => println!("Now socket is bind to {interface_name}"),
     }
-    let ret = unsafe { nc::close(socket_fd) };
-    assert!(ret.is_ok());
+    unsafe { nc::close(socket_fd)? };
     Ok(())
 }

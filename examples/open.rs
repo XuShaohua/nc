@@ -26,9 +26,7 @@ fn main() -> Result<(), nc::Errno> {
 
     let msg = b"fn main() { println!(\"Hello, world\");}";
 
-    let n_write = unsafe { nc::write(fd, msg) };
-    assert!(n_write.is_ok());
-    let ret = unsafe { nc::close(fd) };
-    assert!(ret.is_ok());
+    unsafe { nc::write(fd, msg)? };
+    unsafe { nc::close(fd)? };
     Ok(())
 }

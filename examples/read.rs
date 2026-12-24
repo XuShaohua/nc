@@ -19,14 +19,14 @@ fn main() -> Result<(), nc::Errno> {
                 }
                 // FIXME(Shaohua): Read buf with len(n).
                 if let Ok(s) = std::str::from_utf8(&buf) {
-                    print!("s: {}", s);
+                    print!("s: {s}");
                 } else {
                     eprintln!("Failed to read buf as UTF-8!");
                     break;
                 }
             }
             Err(errno) => {
-                eprintln!("Failed to read, got errno: {}", errno);
+                eprintln!("Failed to read, got errno: {errno}");
                 break;
             }
         }

@@ -160,6 +160,7 @@
 //! [nix]: https://github.com/nix-rust/nix
 
 #![cfg_attr(not(feature = "std"), no_std)]
+#![allow(clippy::used_underscore_items)]
 
 #[macro_use]
 extern crate alloc;

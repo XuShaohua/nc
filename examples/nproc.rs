@@ -10,7 +10,7 @@ pub fn get_num_cpu() -> Result<u16, nc::Errno> {
     }
 
     let mut count = 0;
-    for item in set.bits.iter() {
+    for item in &set.bits {
         let mut item = *item;
         while item > 0 {
             item &= item - 1;
@@ -22,5 +22,8 @@ pub fn get_num_cpu() -> Result<u16, nc::Errno> {
 }
 
 fn main() {
-    println!("num of cpu: {}", get_num_cpu().unwrap());
+    let Ok(num) = get_num_cpu() else {
+        return;
+    };
+    println!("num of cpu: {num}");
 }

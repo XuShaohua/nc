@@ -7,6 +7,6 @@ fn main() {
     let ret = unsafe { nc::gettimeofday(&mut timeval, None) };
     match ret {
         Err(errno) => eprintln!("gettimeofday() failed: {}", nc::strerror(errno)),
-        Ok(_) => println!("time: {:+?}", timeval),
+        Ok(()) => println!("time: {timeval:+?}"),
     }
 }

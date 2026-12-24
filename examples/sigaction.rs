@@ -32,7 +32,7 @@ fn main() {
     }
 
     let pid = unsafe { nc::getpid() };
-    println!("pid: {}", pid);
+    println!("pid: {pid}");
 
     loop {
         let t = nc::timespec_t {

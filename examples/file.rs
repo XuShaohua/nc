@@ -12,6 +12,7 @@ pub struct File {
 }
 
 impl File {
+    #[must_use]
     pub fn new(path: &Path) -> Self {
         Self {
             fd: -1,
@@ -20,7 +21,10 @@ impl File {
     }
 
     pub fn open(&mut self) -> Result<(), nc::Errno> {
-        let ret = unsafe { nc::openat(nc::AT_FDCWD, self.path.to_str().unwrap(), nc::O_RDONLY, 0) };
+        let Some(path) = self.path.to_str() else {
+            return Err(nc::EINVAL);
+        };
+        let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_RDONLY, 0) };
         match ret {
             Ok(fd) => {
                 self.fd = fd;
@@ -35,8 +39,8 @@ impl Read for File {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         let n_read = unsafe { nc::read(self.fd, buf) };
         match n_read {
-            Ok(n_read) => Ok(n_read as usize),
-            Err(_errno) => Err(io::Error::new(io::ErrorKind::Other, "errno")),
+            Ok(n_read) => usize::try_from(n_read).map_err(|_| io::Error::other("invalid size")),
+            Err(errno) => Err(io::Error::other(format!("errno: {errno}"))),
         }
     }
 }
@@ -54,11 +58,16 @@ impl Drop for File {
 fn test_fd() {
     let path = Path::new("/etc/issue");
     let mut fd = File::new(path);
-    let _ = fd.open();
-    println!("fd: {:?}", fd);
+    if let Err(errno) = fd.open() {
+        eprintln!("Failed to open file: {}", nc::strerror(errno));
+        return;
+    }
+    println!("fd: {fd:?}");
     let buf = BufReader::new(fd);
-    let lines = buf.lines().collect::<io::Result<Vec<String>>>().unwrap();
-    print!("lines: {:?}", lines);
+    let Ok(lines) = buf.lines().collect::<io::Result<Vec<String>>>() else {
+        return;
+    };
+    print!("lines: {lines:?}");
 }
 
 fn main() {

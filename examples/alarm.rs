@@ -2,7 +2,6 @@
 // Use of this source is governed by Apache-2.0 License that can be found
 // in the LICENSE file.
 
-#[unsafe(no_mangle)]
 fn handle_alarm(signum: i32) {
     println!("handle alarm");
     assert_eq!(signum, nc::SIGALRM);
@@ -19,5 +18,5 @@ fn main() {
     let ret = unsafe { nc::rt_sigsuspend(&mask) };
     assert!(ret.is_err());
     assert_eq!(ret, Err(nc::EINTR));
-    assert_eq!(remaining.unwrap(), 0);
+    assert_eq!(remaining, Ok(0));
 }

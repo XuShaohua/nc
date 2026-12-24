@@ -7,7 +7,9 @@
 /// println!("S_IRGRP: {}", nc::S_IRGRP);
 ///
 /// let in_filename = "/etc/passwd";
-/// let out_filename = "/tmp/passwd.copy";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let out_filename = tmpdir.path().join("passwd.copy");
+/// let out_filename = out_filename.to_str().unwrap();
 ///
 /// #[cfg(any(target_os = "linux", target_os = "android"))]
 /// let in_fd = unsafe {

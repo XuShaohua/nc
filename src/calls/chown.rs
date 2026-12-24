@@ -3,7 +3,9 @@
 /// # Examples
 ///
 /// ```
-/// let filename = "/tmp/nc-chown";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let filename = tmpdir.path().join("nc-chown");
+/// let filename = filename.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, filename, nc::O_CREAT | nc::O_WRONLY | nc::O_TRUNC, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();

@@ -1,5 +1,11 @@
 fn main() {
-    let path = "/tmp/nc-ioctl";
+    let Ok(tmpdir) = tempfile::tempdir() else {
+        return;
+    };
+    let path = tmpdir.path().join("nc-ioctl");
+    let Some(path) = path.to_str() else {
+        return;
+    };
     let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
     let Ok(fd) = ret else {
         return;

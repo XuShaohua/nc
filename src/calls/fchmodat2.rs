@@ -5,7 +5,9 @@
 /// # Examples
 ///
 /// ```
-/// let filename = "/tmp/nc-fchmodat2";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let filename = tmpdir.path().join("nc-fchmodat2");
+/// let filename = filename.to_str().unwrap();
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,

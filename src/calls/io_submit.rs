@@ -25,7 +25,9 @@
 /// let ret = unsafe { nc::io_setup(nr_events, &mut ctx) };
 /// assert!(ret.is_ok());
 ///
-/// let out_filename = "/tmp/nc-io-submit";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let out_filename = tmpdir.path().join("nc-io-submit");
+/// let out_filename = out_filename.to_str().unwrap();
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,

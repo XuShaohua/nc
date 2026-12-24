@@ -3,7 +3,9 @@
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-futimesat";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-futimesat");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();

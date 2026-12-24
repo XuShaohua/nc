@@ -3,7 +3,9 @@
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-write";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-write");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_CREAT | nc::O_WRONLY, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();

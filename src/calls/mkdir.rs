@@ -3,7 +3,9 @@
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-mkdir";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-mkdir");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::mkdir(path, 0o755) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, path, nc::AT_REMOVEDIR) };

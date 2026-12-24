@@ -5,13 +5,23 @@
 /// ```
 /// const STDOUT_FD: i32 = 1;
 ///
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-pidfdopen");
+/// let path = path.to_str().unwrap();
+///
+/// // Pipe used by the child to signal that stdout has been redirected.
+/// let mut ready = [-1_i32; 2];
+/// let ret = unsafe { nc::pipe2(&mut ready, 0) };
+/// assert!(ret.is_ok());
+///
 /// let pid = unsafe { nc::fork() };
 /// assert!(pid.is_ok());
 /// let pid = pid.unwrap();
-///
 /// if pid == 0 {
+///     let ret = unsafe { nc::close(ready[0]) };
+///     assert!(ret.is_ok());
+///
 ///     println!("In child process, pid: {}", unsafe { nc::getpid() });
-///     let path = "/tmp/nc-pidfdopen";
 ///     let fd = unsafe {
 ///         nc::openat(
 ///             nc::AT_FDCWD,
@@ -25,36 +35,49 @@
 ///     let ret = unsafe { nc::dup3(fd, STDOUT_FD, 0) };
 ///     assert!(ret.is_ok());
 ///
+///     let b = [b'x'];
+///     let ret = unsafe { nc::write(ready[1], &b) };
+///     assert_eq!(ret, Ok(1));
+///
+///     // Stay alive until the parent is done.
 ///     let t = nc::timespec_t {
-///         tv_sec: 2,
+///         tv_sec: 10,
 ///         tv_nsec: 0,
 ///     };
-///     let ret = unsafe { nc::nanosleep(&t, None) };
-///     assert!(ret.is_ok());
-///     let ret = unsafe { nc::close(fd) };
-///     assert!(ret.is_ok());
-///     let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, path, 0) };
-///     assert!(ret.is_ok());
-///     unsafe { nc::exit(0) };
+///     unsafe {
+///         let _ = nc::nanosleep(&t, None);
+///         let _ = nc::close(fd);
+///         nc::exit(0);
+///     }
 /// }
 ///
-/// let t = nc::timespec_t {
-///     tv_sec: 2,
-///     tv_nsec: 0,
-/// };
-/// let ret = unsafe { nc::nanosleep(&t, None) };
+/// let ret = unsafe { nc::close(ready[1]) };
+/// assert!(ret.is_ok());
+/// let mut buf = [0_u8; 1];
+/// let ret = unsafe { nc::read(ready[0], &mut buf) };
+/// assert_eq!(ret, Ok(1));
+/// let ret = unsafe { nc::close(ready[0]) };
 /// assert!(ret.is_ok());
 ///
 /// let pidfd = unsafe { nc::pidfd_open(pid, 0) };
 /// if pidfd == Err(nc::errno::ENOSYS) {
 ///     eprintln!("PIDFD_OPEN syscall not supported in this system");
+///     unsafe {
+///         let _ = nc::kill(pid, nc::SIGKILL);
+///         let _ = nc::wait4(pid, None, 0, None);
+///     }
 ///     return;
 /// }
 /// let pidfd = pidfd.unwrap();
 ///
 /// let child_stdout_fd = unsafe { nc::pidfd_getfd(pidfd, STDOUT_FD, 0) };
 /// if child_stdout_fd == Err(nc::errno::ENOSYS) {
-///     eprintln!("PIDFD_OPEN syscall not supported in this system");
+///     eprintln!("PIDFD_GETFD syscall not supported in this system");
+///     unsafe {
+///         let _ = nc::close(pidfd);
+///         let _ = nc::kill(pid, nc::SIGKILL);
+///         let _ = nc::wait4(pid, None, 0, None);
+///     }
 ///     return;
 /// }
 /// let child_stdout_fd = child_stdout_fd.unwrap();
@@ -64,9 +87,13 @@
 /// let nwrite = ret.unwrap();
 /// assert_eq!(nwrite as usize, msg.len());
 ///
+/// let ret = unsafe { nc::kill(pid, nc::SIGKILL) };
+/// assert!(ret.is_ok());
 /// let ret = unsafe { nc::close(pidfd) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::close(child_stdout_fd) };
+/// assert!(ret.is_ok());
+/// let ret = unsafe { nc::wait4(pid, None, 0, None) };
 /// assert!(ret.is_ok());
 /// ```
 pub unsafe fn pidfd_open(pid: pid_t, flags: u32) -> Result<i32, Errno> {

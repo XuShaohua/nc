@@ -24,7 +24,9 @@
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
 ///
-/// let path_out = "/tmp/nc-pwritev2";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path_out = tmpdir.path().join("nc-pwritev2");
+/// let path_out = path_out.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path_out, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();

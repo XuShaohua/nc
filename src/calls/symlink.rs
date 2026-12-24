@@ -4,7 +4,9 @@
 ///
 /// ```
 /// let oldname = "/etc/passwd";
-/// let newname = "/tmp/nc-symlink";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let newname = tmpdir.path().join("nc-symlink");
+/// let newname = newname.to_str().unwrap();
 /// let ret = unsafe { nc::symlink(oldname, newname) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, newname,0 ) };

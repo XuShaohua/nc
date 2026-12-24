@@ -5,7 +5,9 @@
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-creat-file";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-creat-file");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::creat(path, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();

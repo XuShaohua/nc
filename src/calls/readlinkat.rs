@@ -4,7 +4,9 @@
 ///
 /// ```
 /// let oldname = "/etc/passwd";
-/// let newname = "/tmp/nc-readlinkat";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let newname = tmpdir.path().join("nc-readlinkat");
+/// let newname = newname.to_str().unwrap();
 /// let ret = unsafe { nc::symlinkat(oldname, nc::AT_FDCWD, newname) };
 /// assert!(ret.is_ok());
 /// let mut buf = [0_u8; nc::PATH_MAX as usize + 1];

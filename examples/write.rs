@@ -7,10 +7,10 @@ fn main() {
     let nwrite = unsafe { nc::write(-1, msg.as_bytes()) };
     match nwrite {
         Ok(n) => {
-            println!("nwrite: {}", n);
+            println!("nwrite: {n}");
         }
         Err(errno) => {
-            println!("errno: {}", errno);
+            println!("errno: {errno}");
             if errno == nc::EBADF {
                 println!("Error: bad file descriptor");
             }
@@ -21,10 +21,10 @@ fn main() {
     let nwrite = unsafe { nc::write(stdout, msg.as_bytes()) };
     match nwrite {
         Ok(n) => {
-            println!("nwrite: {}", n);
+            println!("nwrite: {n}");
         }
         Err(errno) => {
-            println!("errno: {}", errno);
+            println!("errno: {errno}");
         }
     }
 }

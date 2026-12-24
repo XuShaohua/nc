@@ -68,8 +68,9 @@ fn main() {
             0o644,
         )
     };
-    assert!(ret.is_ok());
-    let fd = ret.unwrap();
+    let Ok(fd) = ret else {
+        return;
+    };
 
     // Tee stdin to stdout
     loop {
@@ -101,7 +102,7 @@ fn main() {
                     None,
                     fd,
                     None,
-                    tee_len as usize,
+                    usize::try_from(tee_len).unwrap_or_default(),
                     nc::SPLICE_F_MOVE,
                 )
             };

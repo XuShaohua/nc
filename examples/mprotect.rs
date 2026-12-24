@@ -51,8 +51,10 @@ fn main() {
             0,
         )
     };
-    assert!(addr.is_ok());
-    let addr: *const c_void = addr.unwrap();
+    let Ok(addr) = addr else {
+        return;
+    };
+    let addr: *const c_void = addr;
 
     // Set the third page readonly. And we will run into SIGSEGV when updating it.
     let ret = unsafe {

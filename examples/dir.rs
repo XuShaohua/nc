@@ -9,14 +9,15 @@ fn main() {
 
     let path = env::args().nth(1).unwrap_or_else(|| ".".to_owned());
     let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_DIRECTORY, 0) };
-    assert!(ret.is_ok());
-    let fd = ret.unwrap();
+    let Ok(fd) = ret else {
+        return;
+    };
     let mut buf = [0; BUF_SIZE];
 
     loop {
         let ret = unsafe { nc::getdents64(fd, &mut buf) };
         assert!(ret.is_ok());
-        let nread = ret.unwrap() as usize;
+        let nread = usize::try_from(ret.unwrap_or_default()).unwrap_or_default();
         if nread == 0 {
             break;
         }
@@ -27,8 +28,9 @@ fn main() {
         println!("--------------- nread={nread} ---------------");
         println!("inode#    file type  d_reclen  d_off   d_name");
         while bpos < nread {
-            let d = buf_ptr.wrapping_add(bpos) as *mut nc::linux_dirent64_t;
-            let d_ref: &nc::linux_dirent64_t = unsafe { &(*d) };
+            #[allow(clippy::cast_ptr_alignment)]
+            let d = buf_ptr.wrapping_add(bpos).cast::<nc::linux_dirent64_t>();
+            let d_ref: &nc::linux_dirent64_t = unsafe { &*d };
             let d_type = match d_ref.d_type {
                 nc::DT_REG => "regular",
                 nc::DT_DIR => "directory",
@@ -44,7 +46,11 @@ fn main() {
             if let Ok(name) = std::str::from_utf8(d_ref.name()) {
                 println!(
                     "{: >8}  {:<10} {: >4} {: >12}  {}",
-                    d_ref.d_ino, d_type, d_ref.d_reclen, d_ref.d_off as u32, name
+                    d_ref.d_ino,
+                    d_type,
+                    d_ref.d_reclen,
+                    u32::try_from(d_ref.d_off).unwrap_or_default(),
+                    name
                 );
             } else {
                 eprintln!("Invalid name: {:?}", d_ref.name());

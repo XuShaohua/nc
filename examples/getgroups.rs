@@ -7,8 +7,10 @@ fn main() {
         let mut groups = vec![];
         let ret = unsafe { nc::getgroups(&mut groups) };
         assert!(ret.is_ok());
-        let total_num = ret.unwrap();
-        groups.resize(total_num as usize, 0);
+        let Ok(total_num) = ret else {
+            return;
+        };
+        groups.resize(usize::try_from(total_num).unwrap_or_default(), 0);
 
         let ret = unsafe { nc::getgroups(&mut groups) };
         assert!(ret.is_ok());

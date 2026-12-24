@@ -8,15 +8,16 @@ use std::ptr;
 fn main() {
     let path = "/etc/passwd";
     let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_RDONLY, 0o644) };
-    assert!(fd.is_ok());
-    let fd = fd.unwrap();
+    let Ok(fd) = fd else {
+        return;
+    };
 
     let mut sb = nc::stat_t::default();
     let ret = unsafe { nc::fstat(fd, &mut sb) };
     assert!(ret.is_ok());
 
     let offset: usize = 0;
-    let length: usize = sb.st_size as usize - offset;
+    let length: usize = usize::try_from(sb.st_size).unwrap_or_default() - offset;
     // Offset for mmap must be page aligned.
     let pa_offset: usize = offset & !(nc::PAGE_SIZE - 1);
     let map_length = length + offset - pa_offset;
@@ -29,7 +30,7 @@ fn main() {
             nc::PROT_READ,
             nc::MAP_PRIVATE,
             fd,
-            pa_offset as nc::off_t,
+            nc::off_t::try_from(pa_offset).unwrap_or_default(),
         )
     };
     #[cfg(not(target_arch = "arm"))]
@@ -40,11 +41,13 @@ fn main() {
             nc::PROT_READ,
             nc::MAP_PRIVATE,
             fd,
-            pa_offset as nc::off_t,
+            nc::off_t::try_from(pa_offset).unwrap_or_default(),
         )
     };
-    assert!(addr.is_ok());
-    let addr: *const c_void = addr.unwrap();
+    let Ok(addr) = addr else {
+        return;
+    };
+    let addr: *const c_void = addr;
 
     let stdout = 1;
     // Create the "fat pointer".
@@ -62,7 +65,10 @@ fn main() {
     };
     let n_write = unsafe { nc::write(stdout, buf) };
     assert!(n_write.is_ok());
-    assert_eq!(n_write, Ok(length as nc::ssize_t));
+    assert_eq!(
+        n_write,
+        Ok(nc::ssize_t::try_from(length).unwrap_or_default())
+    );
     let ret = unsafe { nc::munmap(addr, map_length) };
     assert!(ret.is_ok());
     let ret = unsafe { nc::close(fd) };

@@ -153,9 +153,7 @@ mod tests {
 
     #[test]
     fn test_read_syscall_list() {
-        let list = read_syscall_list();
-        assert!(list.is_ok());
-        let list = list.unwrap();
+        let list = read_syscall_list().unwrap_or_default();
         assert!(!list.is_empty());
     }
 

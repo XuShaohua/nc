@@ -93,9 +93,9 @@ impl fmt::Debug for sigaction_u_t {
 #[derive(Debug, Default, Clone)]
 pub struct sigaction_t {
     pub sa_handler: sighandler_t,
-    pub sa_mask: sigset_t,
     pub sa_flags: usize,
     pub sa_restorer: sigrestore_t,
+    pub sa_mask: sigset_t,
 }
 
 #[repr(C)]
@@ -107,3 +107,17 @@ pub struct sigaltstack_t {
 }
 
 pub type stack_t = sigaltstack_t;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sigaction_layout() {
+        assert_eq!(core::mem::size_of::<sigaction_t>(), 20);
+        assert_eq!(core::mem::offset_of!(sigaction_t, sa_handler), 0);
+        assert_eq!(core::mem::offset_of!(sigaction_t, sa_flags), 4);
+        assert_eq!(core::mem::offset_of!(sigaction_t, sa_restorer), 8);
+        assert_eq!(core::mem::offset_of!(sigaction_t, sa_mask), 12);
+    }
+}

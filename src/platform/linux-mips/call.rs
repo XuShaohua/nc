@@ -244,7 +244,9 @@ pub unsafe fn access<P: AsRef<Path>>(filename: P, mode: i32) -> Result<(), Errno
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-acct";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-acct");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
@@ -519,7 +521,17 @@ pub unsafe fn capset(hdrp: &mut cap_user_header_t, data: &cap_user_data_t) -> Re
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp";
+/// # struct CwdGuard(std::path::PathBuf);
+/// # impl Drop for CwdGuard {
+/// #     fn drop(&mut self) {
+/// #         let _ = std::env::set_current_dir(&self.0);
+/// #     }
+/// # }
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().canonicalize().unwrap();
+/// let path = path.to_str().unwrap();
+/// let old_cwd = std::env::current_dir().unwrap();
+/// # let _cwd_guard = CwdGuard(old_cwd.clone());
 /// // Open folder directly.
 /// let ret = unsafe { nc::chdir(path) };
 /// assert!(ret.is_ok());
@@ -531,6 +543,7 @@ pub unsafe fn capset(hdrp: &mut cap_user_header_t, data: &cap_user_data_t) -> Re
 /// let path_len = ret.unwrap() as usize - 1;
 /// let new_cwd = std::str::from_utf8(&buf[..path_len]);
 /// assert_eq!(new_cwd, Ok(path));
+/// std::env::set_current_dir(&old_cwd).unwrap();
 /// ```
 pub unsafe fn chdir<P: AsRef<Path>>(filename: P) -> Result<(), Errno> {
     let filename = CString::new(filename.as_ref());
@@ -543,7 +556,9 @@ pub unsafe fn chdir<P: AsRef<Path>>(filename: P) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let filename = "/tmp/nc-chmod";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let filename = tmpdir.path().join("nc-chmod");
+/// let filename = filename.to_str().unwrap();
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
@@ -573,7 +588,9 @@ pub unsafe fn chmod<P: AsRef<Path>>(filename: P, mode: mode_t) -> Result<(), Err
 /// # Examples
 ///
 /// ```
-/// let filename = "/tmp/nc-chown";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let filename = tmpdir.path().join("nc-chown");
+/// let filename = filename.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, filename, nc::O_CREAT | nc::O_WRONLY | nc::O_TRUNC, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
@@ -902,14 +919,17 @@ pub unsafe fn connect(
 /// # Examples
 ///
 /// ```
-/// let path_in = "/tmp/nc-copy-file-range.in";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path_in = tmpdir.path().join("nc-copy-file-range.in");
+/// let path_in = path_in.to_str().unwrap();
 /// let fd_in = unsafe { nc::openat(nc::AT_FDCWD, path_in, nc::O_RDWR | nc::O_CREAT, 0o644) };
 /// assert!(fd_in.is_ok());
 /// let fd_in = fd_in.unwrap();
 /// let msg = b"Hello, rust";
 /// let ret = unsafe { nc::write(fd_in, msg) };
 /// assert_eq!(ret, Ok(msg.len() as nc::ssize_t));
-/// let path_out = "/tmp/nc-copy-file-range.out";
+/// let path_out = tmpdir.path().join("nc-copy-file-range.out");
+/// let path_out = path_out.to_str().unwrap();
 /// let fd_out = unsafe { nc::openat(nc::AT_FDCWD, path_out, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(fd_out.is_ok());
 /// let fd_out = fd_out.unwrap();
@@ -963,7 +983,9 @@ pub unsafe fn copy_file_range(
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-creat-file";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-creat-file");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::creat(path, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
@@ -993,7 +1015,9 @@ pub unsafe fn delete_module<P: AsRef<Path>>(name: P, flags: u32) -> Result<(), E
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-dup-file";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-dup-file");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_CREAT | nc::O_WRONLY | nc::O_TRUNC, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
@@ -1018,7 +1042,9 @@ pub unsafe fn dup(oldfd: i32) -> Result<i32, Errno> {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-dup2-file";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-dup2-file");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_CREAT | nc::O_WRONLY | nc::O_TRUNC, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
@@ -1043,7 +1069,9 @@ pub unsafe fn dup2(oldfd: i32, newfd: i32) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-dup3-file";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-dup3-file");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_CREAT | nc::O_WRONLY | nc::O_TRUNC, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
@@ -1547,7 +1575,9 @@ pub unsafe fn fadvise64(fd: i32, offset: loff_t, len: size_t, advice: i32) -> Re
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-fallocate";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-fallocate");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
@@ -1607,7 +1637,17 @@ pub unsafe fn fanotify_mark<P: AsRef<Path>>(
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp";
+/// # struct CwdGuard(std::path::PathBuf);
+/// # impl Drop for CwdGuard {
+/// #     fn drop(&mut self) {
+/// #         let _ = std::env::set_current_dir(&self.0);
+/// #     }
+/// # }
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().canonicalize().unwrap();
+/// let path = path.to_str().unwrap();
+/// let old_cwd = std::env::current_dir().unwrap();
+/// # let _cwd_guard = CwdGuard(old_cwd.clone());
 /// // Open folder directly.
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_PATH, 0) };
 /// assert!(fd.is_ok());
@@ -1616,6 +1656,15 @@ pub unsafe fn fanotify_mark<P: AsRef<Path>>(
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
+///
+/// let mut buf = [0_u8; nc::PATH_MAX as usize + 1];
+/// let ret = unsafe { nc::getcwd(&mut buf) };
+/// assert!(ret.is_ok());
+/// // Remove null-terminal char.
+/// let path_len = ret.unwrap() as usize - 1;
+/// let new_cwd = std::str::from_utf8(&buf[..path_len]);
+/// assert_eq!(new_cwd, Ok(path));
+/// std::env::set_current_dir(&old_cwd).unwrap();
 /// ```
 pub unsafe fn fchdir(fd: i32) -> Result<(), Errno> {
     let fd = fd as usize;
@@ -1627,7 +1676,9 @@ pub unsafe fn fchdir(fd: i32) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let filename = "/tmp/nc-fchmod";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let filename = tmpdir.path().join("nc-fchmod");
+/// let filename = filename.to_str().unwrap();
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
@@ -1656,7 +1707,9 @@ pub unsafe fn fchmod(fd: i32, mode: mode_t) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let filename = "/tmp/nc-fchmodat";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let filename = tmpdir.path().join("nc-fchmodat");
+/// let filename = filename.to_str().unwrap();
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
@@ -1689,7 +1742,9 @@ pub unsafe fn fchmodat<P: AsRef<Path>>(dirfd: i32, filename: P, mode: mode_t) ->
 /// # Examples
 ///
 /// ```
-/// let filename = "/tmp/nc-fchmodat2";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let filename = tmpdir.path().join("nc-fchmodat2");
+/// let filename = filename.to_str().unwrap();
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
@@ -1726,11 +1781,13 @@ pub unsafe fn fchmodat2<P: AsRef<Path>>(
 /// # Examples
 ///
 /// ```
-/// let filename = format!("/tmp/nc-fchown-{}", unsafe { nc::getpid() });
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let filename = tmpdir.path().join("nc-fchown");
+/// let filename = filename.to_str().unwrap();
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
-///         filename.as_str(),
+///         filename,
 ///         nc::O_CREAT | nc::O_WRONLY | nc::O_TRUNC,
 ///         0o644
 ///     )
@@ -1745,7 +1802,7 @@ pub unsafe fn fchmodat2<P: AsRef<Path>>(
 /// }
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
-/// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, filename.as_str(), 0) };
+/// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, filename, 0) };
 /// assert!(ret.is_ok());
 /// ```
 pub unsafe fn fchown(fd: i32, user: uid_t, group: gid_t) -> Result<(), Errno> {
@@ -1760,11 +1817,13 @@ pub unsafe fn fchown(fd: i32, user: uid_t, group: gid_t) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let filename = format!("/tmp/nc-fchownat-{}", unsafe { nc::getpid() });
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let filename = tmpdir.path().join("nc-fchownat");
+/// let filename = filename.to_str().unwrap();
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
-///         filename.as_str(),
+///         filename,
 ///         nc::O_CREAT | nc::O_WRONLY | nc::O_TRUNC,
 ///         0o644
 ///     )
@@ -1773,13 +1832,13 @@ pub unsafe fn fchown(fd: i32, user: uid_t, group: gid_t) -> Result<(), Errno> {
 /// let fd = fd.unwrap();
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
-/// let ret = unsafe { nc::fchownat(nc::AT_FDCWD, filename.as_str(), 0, 0, 0) };
+/// let ret = unsafe { nc::fchownat(nc::AT_FDCWD, filename, 0, 0, 0) };
 /// if unsafe { nc::geteuid() } == 0 {
 ///     assert!(ret.is_ok());
 /// } else {
 ///     assert_eq!(ret, Err(nc::EPERM));
 /// }
-/// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, filename.as_str(), 0) };
+/// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, filename, 0) };
 /// assert!(ret.is_ok());
 /// ```
 pub unsafe fn fchownat<P: AsRef<Path>>(
@@ -1852,7 +1911,9 @@ pub unsafe fn fcntl64(fd: i32, cmd: u32, arg: usize) -> Result<i32, Errno> {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-fdatasync";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-fdatasync");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
@@ -1875,7 +1936,9 @@ pub unsafe fn fdatasync(fd: i32) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-fgetxattr";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-fgetxattr");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
@@ -1935,7 +1998,9 @@ pub unsafe fn finit_module<P: AsRef<Path>>(
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-flistxattr";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-flistxattr");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
@@ -1974,7 +2039,9 @@ pub unsafe fn flistxattr(fd: i32, value: &mut [u8]) -> Result<ssize_t, Errno> {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-flock";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-flock");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -2020,7 +2087,9 @@ pub unsafe fn fork() -> Result<pid_t, Errno> {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-fremovexattr";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-fremovexattr");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -2073,7 +2142,9 @@ pub unsafe fn fsconfig<P: AsRef<Path>>(
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-fsetxattr";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-fsetxattr");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -2140,7 +2211,8 @@ pub unsafe fn fspick<P: AsRef<Path>>(dfd: i32, path: P, flags: u32) -> Result<i3
 /// # example
 ///
 /// ```
-/// let path = "/tmp";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().to_str().unwrap();
 /// // Open folder directly.
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_PATH, 0) };
 /// assert!(fd.is_ok());
@@ -2164,7 +2236,8 @@ pub unsafe fn fstat(fd: i32, statbuf: &mut stat_t) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().to_str().unwrap();
 /// // Open folder directly.
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_PATH, 0) };
 /// assert!(fd.is_ok());
@@ -2261,7 +2334,9 @@ pub unsafe fn fstatfs64(fd: i32, buf: &mut statfs64_t) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-fsync";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-fsync");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_CREAT | nc::O_WRONLY, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
@@ -2285,7 +2360,9 @@ pub unsafe fn fsync(fd: i32) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-ftruncate";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-ftruncate");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -2307,7 +2384,9 @@ pub unsafe fn ftruncate(fd: i32, length: off_t) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-ftruncate64";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-ftruncate64");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -2537,7 +2616,9 @@ pub unsafe fn futex_wake(
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-futimesat";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-futimesat");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
@@ -3359,7 +3440,9 @@ pub unsafe fn getuid() -> uid_t {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-getxattr";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-getxattr");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -3559,7 +3642,9 @@ pub unsafe fn inotify_rm_watch(fd: i32, wd: i32) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-ioctl";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-ioctl");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -3679,7 +3764,9 @@ pub unsafe fn io_cancel(
 /// let ret = unsafe { nc::io_setup(nr_events, &mut ctx) };
 /// assert!(ret.is_ok());
 ///
-/// let out_filename = "/tmp/nc-io-destroy";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let out_filename = tmpdir.path().join("nc-io-destroy");
+/// let out_filename = out_filename.to_str().unwrap();
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
@@ -3773,7 +3860,9 @@ pub unsafe fn io_destroy(ctx_id: aio_context_t) -> Result<(), Errno> {
 /// let ret = unsafe { nc::io_setup(nr_events, &mut ctx) };
 /// assert!(ret.is_ok());
 ///
-/// let out_filename = "/tmp/nc-io-getevents";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let out_filename = tmpdir.path().join("nc-io-getevents");
+/// let out_filename = out_filename.to_str().unwrap();
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
@@ -3873,7 +3962,9 @@ pub unsafe fn io_getevents(
 /// let ret = unsafe { nc::io_setup(nr_events, &mut ctx) };
 /// assert!(ret.is_ok());
 ///
-/// let out_filename = "/tmp/nc-io-getevents";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let out_filename = tmpdir.path().join("nc-io-getevents");
+/// let out_filename = out_filename.to_str().unwrap();
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
@@ -3998,7 +4089,9 @@ pub unsafe fn io_pgetevents(
 /// let ret = unsafe { nc::io_setup(nr_events, &mut ctx) };
 /// assert!(ret.is_ok());
 ///
-/// let out_filename = "/tmp/nc-io-setup";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let out_filename = tmpdir.path().join("nc-io-setup");
+/// let out_filename = out_filename.to_str().unwrap();
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
@@ -4093,7 +4186,9 @@ pub unsafe fn io_setup(nr_events: u32, ctx_id: &mut aio_context_t) -> Result<(),
 /// let ret = unsafe { nc::io_setup(nr_events, &mut ctx) };
 /// assert!(ret.is_ok());
 ///
-/// let out_filename = "/tmp/nc-io-submit";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let out_filename = tmpdir.path().join("nc-io-submit");
+/// let out_filename = out_filename.to_str().unwrap();
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
@@ -4302,7 +4397,9 @@ pub unsafe fn kill(pid: pid_t, signal: i32) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let filename = "/tmp/nc-lchown";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let filename = tmpdir.path().join("nc-lchown");
+/// let filename = filename.to_str().unwrap();
 /// let ret = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
@@ -4334,7 +4431,9 @@ pub unsafe fn lchown<P: AsRef<Path>>(filename: P, user: uid_t, group: gid_t) -> 
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-lgetxattr";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-lgetxattr");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -4384,7 +4483,9 @@ pub unsafe fn lgetxattr<P: AsRef<Path>>(
 /// # Examples
 ///
 /// ```
-/// let old_filename = "/tmp/nc-link-src";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let old_filename = tmpdir.path().join("nc-link-src");
+/// let old_filename = old_filename.to_str().unwrap();
 /// let ret = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
@@ -4397,7 +4498,8 @@ pub unsafe fn lgetxattr<P: AsRef<Path>>(
 /// let fd = ret.unwrap();
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
-/// let new_filename = "/tmp/nc-link-dst";
+/// let new_filename = tmpdir.path().join("nc-link-dst");
+/// let new_filename = new_filename.to_str().unwrap();
 /// let ret = unsafe { nc::link(old_filename, new_filename) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, old_filename, 0) };
@@ -4418,13 +4520,16 @@ pub unsafe fn link<P: AsRef<Path>>(old_filename: P, new_filename: P) -> Result<(
 /// # Examples
 ///
 /// ```
-/// let old_filename = "/tmp/nc-linkat-src";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let old_filename = tmpdir.path().join("nc-linkat-src");
+/// let old_filename = old_filename.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, old_filename, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
-/// let new_filename = "/tmp/nc-linkat-dst";
+/// let new_filename = tmpdir.path().join("nc-linkat-dst");
+/// let new_filename = new_filename.to_str().unwrap();
 /// let flags = nc::AT_SYMLINK_FOLLOW;
 /// let ret = unsafe { nc::linkat(nc::AT_FDCWD, old_filename, nc::AT_FDCWD,  new_filename, flags) };
 /// assert!(ret.is_ok());
@@ -4561,7 +4666,9 @@ pub unsafe fn listmount(req: &mnt_id_req_t, mnt_ids: &mut [u64], flags: u32) -> 
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-listxattr";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-listxattr");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -4601,7 +4708,9 @@ pub unsafe fn listxattr<P: AsRef<Path>>(filename: P, value: &mut [u8]) -> Result
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-llistxattr";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-llistxattr");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -4649,7 +4758,9 @@ pub unsafe fn lookup_dcookie(cookie: u64, buf: &mut [u8]) -> Result<ssize_t, Err
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-lremovexattr";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-lremovexattr");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -4705,7 +4816,9 @@ pub unsafe fn lseek(fd: i32, offset: off_t, whence: i32) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-lsetxattr";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-lsetxattr");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -4944,7 +5057,9 @@ pub unsafe fn mincore(
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-mkdir";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-mkdir");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::mkdir(path, 0o755) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, path, nc::AT_REMOVEDIR) };
@@ -4962,7 +5077,9 @@ pub unsafe fn mkdir<P: AsRef<Path>>(filename: P, mode: mode_t) -> Result<(), Err
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-mkdir";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-mkdir");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::mkdirat(nc::AT_FDCWD, path, 0o755) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, path, nc::AT_REMOVEDIR) };
@@ -4981,7 +5098,9 @@ pub unsafe fn mkdirat<P: AsRef<Path>>(dirfd: i32, filename: P, mode: mode_t) -> 
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-mknod";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-mknod");
+/// let path = path.to_str().unwrap();
 /// // Create a named pipe.
 /// let ret = unsafe { nc::mknod(path, nc::S_IFIFO | nc::S_IRUSR | nc::S_IWUSR, 0) };
 /// assert!(ret.is_ok());
@@ -5001,7 +5120,9 @@ pub unsafe fn mknod<P: AsRef<Path>>(filename: P, mode: mode_t, dev: dev_t) -> Re
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-mknodat";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-mknodat");
+/// let path = path.to_str().unwrap();
 /// // Create a named pipe.
 /// let ret = unsafe { nc::mknodat(nc::AT_FDCWD, path, nc::S_IFIFO | nc::S_IRUSR | nc::S_IWUSR, 0) };
 /// assert!(ret.is_ok());
@@ -5206,7 +5327,9 @@ pub unsafe fn mmap2(
 /// # Examples
 ///
 /// ```
-/// let target_dir = "/tmp/nc-mount";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let target_dir = tmpdir.path().join("nc-mount");
+/// let target_dir = target_dir.to_str().unwrap();
 /// let ret = unsafe { nc::mkdirat(nc::AT_FDCWD, target_dir, 0o755) };
 /// assert!(ret.is_ok());
 ///
@@ -6205,7 +6328,9 @@ pub unsafe fn personality(persona: u32) -> Result<u32, Errno> {
 /// ```
 /// const STDOUT_FD: i32 = 1;
 ///
-/// let path = format!("/tmp/nc-pidfdopen-{}", unsafe { nc::getpid() });
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-pidfdopen");
+/// let path = path.to_str().unwrap();
 ///
 /// // Pipe used by the child to signal that stdout has been redirected.
 /// let mut ready = [-1_i32; 2];
@@ -6223,7 +6348,7 @@ pub unsafe fn personality(persona: u32) -> Result<u32, Errno> {
 ///     let fd = unsafe {
 ///         nc::openat(
 ///             nc::AT_FDCWD,
-///             path.as_str(),
+///             path,
 ///             nc::O_CREAT | nc::O_WRONLY | nc::O_TRUNC,
 ///             0o644,
 ///         )
@@ -6246,7 +6371,7 @@ pub unsafe fn personality(persona: u32) -> Result<u32, Errno> {
 ///     unsafe {
 ///         let _ = nc::nanosleep(&t, None);
 ///         let _ = nc::close(fd);
-///         let _ = nc::unlinkat(nc::AT_FDCWD, path.as_str(), 0);
+///         let _ = nc::unlinkat(nc::AT_FDCWD, path, 0);
 ///         nc::exit(0);
 ///     }
 /// }
@@ -6267,7 +6392,7 @@ pub unsafe fn personality(persona: u32) -> Result<u32, Errno> {
 ///     unsafe {
 ///         let _ = nc::kill(pid, nc::SIGKILL);
 ///         let _ = nc::wait4(pid, None, 0, None);
-///         let _ = nc::unlinkat(nc::AT_FDCWD, path.as_str(), 0);
+///         let _ = nc::unlinkat(nc::AT_FDCWD, path, 0);
 ///     }
 ///     return;
 /// }
@@ -6280,7 +6405,7 @@ pub unsafe fn personality(persona: u32) -> Result<u32, Errno> {
 ///         let _ = nc::pidfd_send_signal(pidfd, nc::SIGKILL, None, 0);
 ///         let _ = nc::close(pidfd);
 ///         let _ = nc::wait4(pid, None, 0, None);
-///         let _ = nc::unlinkat(nc::AT_FDCWD, path.as_str(), 0);
+///         let _ = nc::unlinkat(nc::AT_FDCWD, path, 0);
 ///     }
 ///     return;
 /// }
@@ -6299,7 +6424,7 @@ pub unsafe fn personality(persona: u32) -> Result<u32, Errno> {
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::wait4(pid, None, 0, None) };
 /// assert!(ret.is_ok());
-/// let _ = unsafe { nc::unlinkat(nc::AT_FDCWD, path.as_str(), 0) };
+/// let _ = unsafe { nc::unlinkat(nc::AT_FDCWD, path, 0) };
 /// ```
 pub unsafe fn pidfd_getfd(pidfd: i32, target_fd: i32, flags: u32) -> Result<i32, Errno> {
     let pidfd = pidfd as usize;
@@ -6315,13 +6440,23 @@ pub unsafe fn pidfd_getfd(pidfd: i32, target_fd: i32, flags: u32) -> Result<i32,
 /// ```
 /// const STDOUT_FD: i32 = 1;
 ///
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-pidfdopen");
+/// let path = path.to_str().unwrap();
+///
+/// // Pipe used by the child to signal that stdout has been redirected.
+/// let mut ready = [-1_i32; 2];
+/// let ret = unsafe { nc::pipe2(&mut ready, 0) };
+/// assert!(ret.is_ok());
+///
 /// let pid = unsafe { nc::fork() };
 /// assert!(pid.is_ok());
 /// let pid = pid.unwrap();
-///
 /// if pid == 0 {
+///     let ret = unsafe { nc::close(ready[0]) };
+///     assert!(ret.is_ok());
+///
 ///     println!("In child process, pid: {}", unsafe { nc::getpid() });
-///     let path = "/tmp/nc-pidfdopen";
 ///     let fd = unsafe {
 ///         nc::openat(
 ///             nc::AT_FDCWD,
@@ -6335,36 +6470,49 @@ pub unsafe fn pidfd_getfd(pidfd: i32, target_fd: i32, flags: u32) -> Result<i32,
 ///     let ret = unsafe { nc::dup3(fd, STDOUT_FD, 0) };
 ///     assert!(ret.is_ok());
 ///
+///     let b = [b'x'];
+///     let ret = unsafe { nc::write(ready[1], &b) };
+///     assert_eq!(ret, Ok(1));
+///
+///     // Stay alive until the parent is done.
 ///     let t = nc::timespec_t {
-///         tv_sec: 2,
+///         tv_sec: 10,
 ///         tv_nsec: 0,
 ///     };
-///     let ret = unsafe { nc::nanosleep(&t, None) };
-///     assert!(ret.is_ok());
-///     let ret = unsafe { nc::close(fd) };
-///     assert!(ret.is_ok());
-///     let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, path, 0) };
-///     assert!(ret.is_ok());
-///     unsafe { nc::exit(0) };
+///     unsafe {
+///         let _ = nc::nanosleep(&t, None);
+///         let _ = nc::close(fd);
+///         nc::exit(0);
+///     }
 /// }
 ///
-/// let t = nc::timespec_t {
-///     tv_sec: 2,
-///     tv_nsec: 0,
-/// };
-/// let ret = unsafe { nc::nanosleep(&t, None) };
+/// let ret = unsafe { nc::close(ready[1]) };
+/// assert!(ret.is_ok());
+/// let mut buf = [0_u8; 1];
+/// let ret = unsafe { nc::read(ready[0], &mut buf) };
+/// assert_eq!(ret, Ok(1));
+/// let ret = unsafe { nc::close(ready[0]) };
 /// assert!(ret.is_ok());
 ///
 /// let pidfd = unsafe { nc::pidfd_open(pid, 0) };
 /// if pidfd == Err(nc::errno::ENOSYS) {
 ///     eprintln!("PIDFD_OPEN syscall not supported in this system");
+///     unsafe {
+///         let _ = nc::kill(pid, nc::SIGKILL);
+///         let _ = nc::wait4(pid, None, 0, None);
+///     }
 ///     return;
 /// }
 /// let pidfd = pidfd.unwrap();
 ///
 /// let child_stdout_fd = unsafe { nc::pidfd_getfd(pidfd, STDOUT_FD, 0) };
 /// if child_stdout_fd == Err(nc::errno::ENOSYS) {
-///     eprintln!("PIDFD_OPEN syscall not supported in this system");
+///     eprintln!("PIDFD_GETFD syscall not supported in this system");
+///     unsafe {
+///         let _ = nc::close(pidfd);
+///         let _ = nc::kill(pid, nc::SIGKILL);
+///         let _ = nc::wait4(pid, None, 0, None);
+///     }
 ///     return;
 /// }
 /// let child_stdout_fd = child_stdout_fd.unwrap();
@@ -6374,9 +6522,13 @@ pub unsafe fn pidfd_getfd(pidfd: i32, target_fd: i32, flags: u32) -> Result<i32,
 /// let nwrite = ret.unwrap();
 /// assert_eq!(nwrite as usize, msg.len());
 ///
+/// let ret = unsafe { nc::kill(pid, nc::SIGKILL) };
+/// assert!(ret.is_ok());
 /// let ret = unsafe { nc::close(pidfd) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::close(child_stdout_fd) };
+/// assert!(ret.is_ok());
+/// let ret = unsafe { nc::wait4(pid, None, 0, None) };
 /// assert!(ret.is_ok());
 /// ```
 pub unsafe fn pidfd_open(pid: pid_t, flags: u32) -> Result<i32, Errno> {
@@ -6406,14 +6558,23 @@ pub unsafe fn pidfd_open(pid: pid_t, flags: u32) -> Result<i32, Errno> {
 /// ```
 /// const STDOUT_FD: i32 = 1;
 ///
-/// let pid = unsafe { nc::fork() };
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-pidfdopen");
+/// let path = path.to_str().unwrap();
 ///
+/// // Pipe used by the child to signal that stdout has been redirected.
+/// let mut ready = [-1_i32; 2];
+/// let ret = unsafe { nc::pipe2(&mut ready, 0) };
+/// assert!(ret.is_ok());
+///
+/// let pid = unsafe { nc::fork() };
 /// assert!(pid.is_ok());
 /// let pid = pid.unwrap();
 /// if pid == 0 {
-///     let curr_pid = unsafe { nc::getpid() };
-///     println!("In child process, pid: {}", curr_pid);
-///     let path = "/tmp/nc-pidfdopen";
+///     let ret = unsafe { nc::close(ready[0]) };
+///     assert!(ret.is_ok());
+///
+///     println!("In child process, pid: {}", unsafe { nc::getpid() });
 ///     let fd = unsafe {
 ///         nc::openat(
 ///             nc::AT_FDCWD,
@@ -6428,40 +6589,54 @@ pub unsafe fn pidfd_open(pid: pid_t, flags: u32) -> Result<i32, Errno> {
 ///     assert!(ret.is_ok());
 ///     println!("[child] stdout redirected to file!");
 ///
+///     let b = [b'x'];
+///     let ret = unsafe { nc::write(ready[1], &b) };
+///     assert_eq!(ret, Ok(1));
+///
+///     // Stay alive until the parent kills this process.
 ///     let t = nc::timespec_t {
-///         tv_sec: 2,
+///         tv_sec: 10,
 ///         tv_nsec: 0,
 ///     };
 ///     unsafe {
-///         let ret = nc::nanosleep(&t, None);
-///         assert!(ret.is_ok());
-///         let ret = nc::close(fd);
-///         assert!(ret.is_ok());
-///         let ret = nc::unlinkat(nc::AT_FDCWD, path, 0);
-///         assert!(ret.is_ok());
+///         let _ = nc::nanosleep(&t, None);
+///         let _ = nc::close(fd);
 ///         nc::exit(0);
 ///     }
 /// }
 ///
-/// println!("[parent] child pid: {}", pid);
-///
-/// let t = nc::timespec_t {
-///     tv_sec: 2,
-///     tv_nsec: 0,
-/// };
-/// let ret = unsafe { nc::nanosleep(&t, None) };
+/// let ret = unsafe { nc::close(ready[1]) };
+/// assert!(ret.is_ok());
+/// let mut buf = [0_u8; 1];
+/// let ret = unsafe { nc::read(ready[0], &mut buf) };
+/// assert_eq!(ret, Ok(1));
+/// let ret = unsafe { nc::close(ready[0]) };
 /// assert!(ret.is_ok());
 ///
+/// println!("[parent] child pid: {}", pid);
+///
 /// let pidfd = unsafe { nc::pidfd_open(pid, 0) };
-/// assert!(pidfd.is_ok());
+/// if pidfd == Err(nc::errno::ENOSYS) {
+///     eprintln!("PIDFD_OPEN syscall not supported in this system");
+///     unsafe {
+///         let _ = nc::kill(pid, nc::SIGKILL);
+///         let _ = nc::wait4(pid, None, 0, None);
+///     }
+///     return;
+/// }
 /// let pidfd = pidfd.unwrap();
 ///
-/// let ret = unsafe { nc::pidfd_getfd(pidfd, STDOUT_FD, 0) };
-/// println!("ret: {:?}", ret);
-/// if let Err(errno) = ret {
-///     eprintln!("pidfd_getfd() failed, err: {}", nc::strerror(errno));
+/// let child_stdout_fd = unsafe { nc::pidfd_getfd(pidfd, STDOUT_FD, 0) };
+/// if child_stdout_fd == Err(nc::errno::ENOSYS) {
+///     eprintln!("PIDFD_GETFD syscall not supported in this system");
+///     unsafe {
+///         let _ = nc::close(pidfd);
+///         let _ = nc::kill(pid, nc::SIGKILL);
+///         let _ = nc::wait4(pid, None, 0, None);
+///     }
+///     return;
 /// }
-/// let child_stdout_fd = ret.unwrap();
+/// let child_stdout_fd = child_stdout_fd.unwrap();
 /// let msg = b"Hello, msg from parent process\n";
 /// let ret = unsafe { nc::write(child_stdout_fd, msg) };
 /// assert!(ret.is_ok());
@@ -6469,17 +6644,13 @@ pub unsafe fn pidfd_open(pid: pid_t, flags: u32) -> Result<i32, Errno> {
 /// assert_eq!(nwrite as usize, msg.len());
 ///
 /// let ret = unsafe { nc::pidfd_send_signal(pidfd, nc::SIGKILL, None, 0) };
-/// println!("ret: {:?}", ret);
-/// if let Err(errno) = ret {
-///     eprintln!("pidfd_send_signal() failed, err: {}", nc::strerror(errno));
-/// }
-///
-/// unsafe {
-///     let ret = nc::close(pidfd);
-///     assert!(ret.is_ok());
-///     let ret = nc::close(child_stdout_fd);
-///     assert!(ret.is_ok());
-/// }
+/// assert!(ret.is_ok());
+/// let ret = unsafe { nc::close(pidfd) };
+/// assert!(ret.is_ok());
+/// let ret = unsafe { nc::close(child_stdout_fd) };
+/// assert!(ret.is_ok());
+/// let ret = unsafe { nc::wait4(pid, None, 0, None) };
+/// assert!(ret.is_ok());
 /// ```
 pub unsafe fn pidfd_send_signal(
     pidfd: i32,
@@ -6908,7 +7079,9 @@ pub unsafe fn ptrace(request: i32, pid: pid_t, addr: usize, data: usize) -> Resu
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-pwrite64";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-pwrite64");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -6955,7 +7128,9 @@ pub unsafe fn pwrite64(fd: i32, buf: &[u8], offset: loff_t) -> Result<ssize_t, E
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
 ///
-/// let path_out = "/tmp/nc-pwritev";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path_out = tmpdir.path().join("nc-pwritev");
+/// let path_out = path_out.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path_out, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -7004,7 +7179,9 @@ pub unsafe fn pwritev(
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
 ///
-/// let path_out = "/tmp/nc-pwritev2";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path_out = tmpdir.path().join("nc-pwritev2");
+/// let path_out = path_out.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path_out, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -7110,7 +7287,9 @@ pub unsafe fn readahead(fd: i32, offset: off_t, count: size_t) -> Result<(), Err
 ///
 /// ```
 /// let oldname = "/etc/passwd";
-/// let newname = "/tmp/nc-readlink";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let newname = tmpdir.path().join("nc-readlink");
+/// let newname = newname.to_str().unwrap();
 /// let ret = unsafe { nc::symlinkat(oldname, nc::AT_FDCWD, newname) };
 /// assert!(ret.is_ok());
 /// let mut buf = [0_u8; nc::PATH_MAX as usize + 1];
@@ -7136,7 +7315,9 @@ pub unsafe fn readlink<P: AsRef<Path>>(filename: P, buf: &mut [u8]) -> Result<ss
 ///
 /// ```
 /// let oldname = "/etc/passwd";
-/// let newname = "/tmp/nc-readlinkat";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let newname = tmpdir.path().join("nc-readlinkat");
+/// let newname = newname.to_str().unwrap();
 /// let ret = unsafe { nc::symlinkat(oldname, nc::AT_FDCWD, newname) };
 /// assert!(ret.is_ok());
 /// let mut buf = [0_u8; nc::PATH_MAX as usize + 1];
@@ -7541,7 +7722,9 @@ pub unsafe fn remap_file_pages(
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-removexattr";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-removexattr");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -7577,13 +7760,16 @@ pub unsafe fn removexattr<P: AsRef<Path>>(filename: P, name: P) -> Result<(), Er
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-rename";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-rename");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
-/// let new_path = "/tmp/nc-rename-new";
+/// let new_path = tmpdir.path().join("nc-rename-new");
+/// let new_path = new_path.to_str().unwrap();
 /// let ret = unsafe { nc::rename(path, new_path) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, new_path, 0) };
@@ -7602,13 +7788,16 @@ pub unsafe fn rename<P: AsRef<Path>>(oldfilename: P, newfilename: P) -> Result<(
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-renameat";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-renameat");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
-/// let new_path = "/tmp/nc-renameat-new";
+/// let new_path = tmpdir.path().join("nc-renameat-new");
+/// let new_path = new_path.to_str().unwrap();
 /// let ret = unsafe { nc::renameat(nc::AT_FDCWD, path, nc::AT_FDCWD, new_path) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, new_path, 0) };
@@ -7643,13 +7832,16 @@ pub unsafe fn renameat<P: AsRef<Path>>(
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-renameat2";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-renameat2");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
-/// let new_path = "/tmp/nc-renameat2-new";
+/// let new_path = tmpdir.path().join("nc-renameat2-new");
+/// let new_path = new_path.to_str().unwrap();
 /// let flags = nc::RENAME_NOREPLACE;
 /// let ret = unsafe { nc::renameat2(nc::AT_FDCWD, path, nc::AT_FDCWD, new_path, flags) };
 /// assert!(ret.is_ok());
@@ -7721,7 +7913,9 @@ pub unsafe fn restart_syscall() -> Result<i32, Errno> {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-rmdir";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-rmdir");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::mkdirat(nc::AT_FDCWD, path, 0o755) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::rmdir(path) };
@@ -8416,7 +8610,9 @@ pub unsafe fn send(sockfd: i32, buf: &[u8], flags: i32) -> Result<ssize_t, Errno
 /// println!("S_IRGRP: {}", nc::S_IRGRP);
 ///
 /// let in_filename = "/etc/passwd";
-/// let out_filename = "/tmp/passwd.copy";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let out_filename = tmpdir.path().join("passwd.copy");
+/// let out_filename = out_filename.to_str().unwrap();
 ///
 /// #[cfg(any(target_os = "linux", target_os = "android"))]
 /// let in_fd = unsafe {
@@ -9092,7 +9288,9 @@ pub unsafe fn setuid(uid: uid_t) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-setxattr";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-setxattr");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -9834,7 +10032,9 @@ pub unsafe fn swapon<P: AsRef<Path>>(filename: P, flags: i32) -> Result<(), Errn
 ///
 /// ```
 /// let oldname = "/etc/passwd";
-/// let newname = "/tmp/nc-symlink";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let newname = tmpdir.path().join("nc-symlink");
+/// let newname = newname.to_str().unwrap();
 /// let ret = unsafe { nc::symlink(oldname, newname) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, newname,0 ) };
@@ -9854,7 +10054,9 @@ pub unsafe fn symlink<P: AsRef<Path>>(old_name: P, new_name: P) -> Result<(), Er
 ///
 /// ```
 /// let oldname = "/etc/passwd";
-/// let newname = "/tmp/nc-symlinkat";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let newname = tmpdir.path().join("nc-symlinkat");
+/// let newname = newname.to_str().unwrap();
 /// let ret = unsafe { nc::symlinkat(oldname, nc::AT_FDCWD, newname) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, newname, 0) };
@@ -9909,7 +10111,9 @@ pub unsafe fn syncfs(fd: i32) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-sync-file-range";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-sync-file-range");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -10498,7 +10702,9 @@ pub unsafe fn tkill(tid: i32, sig: i32) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-truncate";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-truncate");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -10521,7 +10727,9 @@ pub unsafe fn truncate<P: AsRef<Path>>(filename: P, length: off_t) -> Result<(),
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-truncate64";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-truncate64");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -10561,7 +10769,9 @@ pub unsafe fn umask(mode: mode_t) -> Result<mode_t, Errno> {
 /// # Examples
 ///
 /// ```
-/// let target_dir = "/tmp/nc-umount";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let target_dir = tmpdir.path().join("nc-umount");
+/// let target_dir = target_dir.to_str().unwrap();
 /// let ret = unsafe { nc::mkdirat(nc::AT_FDCWD, target_dir, 0o755) };
 /// assert!(ret.is_ok());
 ///
@@ -10590,7 +10800,9 @@ pub unsafe fn umount<P: AsRef<Path>>(name: P) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let target_dir = "/tmp/nc-umount2";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let target_dir = tmpdir.path().join("nc-umount2");
+/// let target_dir = target_dir.to_str().unwrap();
 /// let ret = unsafe { nc::mkdirat(nc::AT_FDCWD, target_dir, 0o755) };
 /// assert!(ret.is_ok());
 ///
@@ -10639,7 +10851,9 @@ pub unsafe fn uname(buf: &mut utsname_t) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-unlink";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-unlink");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -10659,13 +10873,15 @@ pub unsafe fn unlink<P: AsRef<Path>>(filename: P) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-unlinkat";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-unlinkat");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
-/// // /tmp folder is not empty, so this call always returns error.
+/// // path is a regular file, so removing it as a directory fails.
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, path, nc::AT_REMOVEDIR) };
 /// assert!(ret.is_err());
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, path, 0) };
@@ -10710,7 +10926,9 @@ pub unsafe fn ustat(dev: dev_t, ubuf: &mut ustat_t) -> Result<(), Errno> {
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-utime";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-utime");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -10737,7 +10955,9 @@ pub unsafe fn utime<P: AsRef<Path>>(filename: P, times: &utimbuf_t) -> Result<()
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-utimesat";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-utimesat");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -10778,7 +10998,9 @@ pub unsafe fn utimensat<P: AsRef<Path>>(
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-utimes";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-utimes");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -10938,7 +11160,9 @@ pub unsafe fn waitpid(pid: pid_t, status: &mut i32, options: i32) -> Result<pid_
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-write";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-write");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_CREAT | nc::O_WRONLY, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -10984,7 +11208,9 @@ pub unsafe fn write(fd: i32, buf: &[u8]) -> Result<ssize_t, Errno> {
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
 ///
-/// let path_out = "/tmp/nc-writev";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path_out = tmpdir.path().join("nc-writev");
+/// let path_out = path_out.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path_out, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();

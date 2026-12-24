@@ -79,7 +79,9 @@ pub unsafe fn access<P: AsRef<Path>>(filename: P, mode: i32) -> Result<(), Errno
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-acct";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-acct");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
@@ -284,7 +286,17 @@ pub unsafe fn cap_rights_limit(fd: i32, rights: &cap_rights_t) -> Result<(), Err
 /// # Example
 ///
 /// ```
-/// let path = "/tmp";
+/// # struct CwdGuard(std::path::PathBuf);
+/// # impl Drop for CwdGuard {
+/// #     fn drop(&mut self) {
+/// #         let _ = std::env::set_current_dir(&self.0);
+/// #     }
+/// # }
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().canonicalize().unwrap();
+/// let path = path.to_str().unwrap();
+/// let old_cwd = std::env::current_dir().unwrap();
+/// # let _cwd_guard = CwdGuard(old_cwd.clone());
 /// // Open folder directly.
 /// let ret = unsafe { nc::chdir(path) };
 /// assert!(ret.is_ok());
@@ -296,6 +308,7 @@ pub unsafe fn cap_rights_limit(fd: i32, rights: &cap_rights_t) -> Result<(), Err
 /// let path_len = ret.unwrap() as usize - 1;
 /// let new_cwd = std::str::from_utf8(&buf[..path_len]);
 /// assert_eq!(new_cwd, Ok(path));
+/// std::env::set_current_dir(&old_cwd).unwrap();
 /// ```
 pub unsafe fn chdir<P: AsRef<Path>>(filename: P) -> Result<(), Errno> {
     let filename = CString::new(filename.as_ref());
@@ -331,7 +344,9 @@ pub unsafe fn chflagsat<P: AsRef<Path>>(
 /// # Example
 ///
 /// ```
-/// let filename = "/tmp/nc-chmod";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let filename = tmpdir.path().join("nc-chmod");
+/// let filename = filename.to_str().unwrap();
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
@@ -361,7 +376,9 @@ pub unsafe fn chmod<P: AsRef<Path>>(filename: P, mode: mode_t) -> Result<(), Err
 /// # Example
 ///
 /// ```
-/// let filename = "/tmp/nc-chown";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let filename = tmpdir.path().join("nc-chown");
+/// let filename = filename.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, filename, nc::O_CREAT | nc::O_WRONLY | nc::O_TRUNC, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
@@ -550,7 +567,9 @@ pub unsafe fn connectat(
 /// let fd_in = unsafe { nc::openat(nc::AT_FDCWD, path_in, nc::O_RDONLY, 0) };
 /// assert!(fd_in.is_ok());
 /// let fd_in = fd_in.unwrap();
-/// let path_out = "/tmp/nc-copy-file-range";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path_out = tmpdir.path().join("nc-copy-file-range");
+/// let path_out = path_out.to_str().unwrap();
 /// let fd_out = unsafe { nc::openat(nc::AT_FDCWD, path_out, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(fd_out.is_ok());
 /// let fd_out = fd_out.unwrap();
@@ -714,7 +733,9 @@ pub unsafe fn cpuset_setid(which: cpuwhich_t, id: id_t, setid: &cpuset_t) -> Res
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-dup-file";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-dup-file");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_CREAT | nc::O_WRONLY | nc::O_TRUNC, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
@@ -739,7 +760,9 @@ pub unsafe fn dup(oldfd: i32) -> Result<i32, Errno> {
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-dup2-file";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-dup2-file");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_CREAT | nc::O_WRONLY | nc::O_TRUNC, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
@@ -1114,7 +1137,17 @@ pub unsafe fn faccessat<P: AsRef<Path>>(dfd: i32, filename: P, mode: i32) -> Res
 /// # Example
 ///
 /// ```
-/// let path = "/tmp";
+/// # struct CwdGuard(std::path::PathBuf);
+/// # impl Drop for CwdGuard {
+/// #     fn drop(&mut self) {
+/// #         let _ = std::env::set_current_dir(&self.0);
+/// #     }
+/// # }
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().canonicalize().unwrap();
+/// let path = path.to_str().unwrap();
+/// let old_cwd = std::env::current_dir().unwrap();
+/// # let _cwd_guard = CwdGuard(old_cwd.clone());
 /// // Open folder directly.
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_PATH, 0) };
 /// assert!(fd.is_ok());
@@ -1123,6 +1156,15 @@ pub unsafe fn faccessat<P: AsRef<Path>>(dfd: i32, filename: P, mode: i32) -> Res
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
+///
+/// let mut buf = [0_u8; nc::PATH_MAX as usize + 1];
+/// let ret = unsafe { nc::getcwd(buf.as_mut_ptr() as usize, buf.len()) };
+/// assert!(ret.is_ok());
+/// // Remove null-terminal char.
+/// let path_len = ret.unwrap() as usize - 1;
+/// let new_cwd = std::str::from_utf8(&buf[..path_len]);
+/// assert_eq!(new_cwd, Ok(path));
+/// std::env::set_current_dir(&old_cwd).unwrap();
 /// ```
 pub unsafe fn fchdir(fd: i32) -> Result<(), Errno> {
     let fd = fd as usize;
@@ -1141,7 +1183,9 @@ pub unsafe fn fchflags(fd: i32, flags: fflags_t) -> Result<(), Errno> {
 /// # Example
 ///
 /// ```
-/// let filename = "/tmp/nc-fchmod";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let filename = tmpdir.path().join("nc-fchmod");
+/// let filename = filename.to_str().unwrap();
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
@@ -1170,7 +1214,9 @@ pub unsafe fn fchmod(fd: i32, mode: mode_t) -> Result<(), Errno> {
 /// # Example
 ///
 /// ```
-/// let filename = "/tmp/nc-fchmodat";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let filename = tmpdir.path().join("nc-fchmodat");
+/// let filename = filename.to_str().unwrap();
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
@@ -1201,11 +1247,13 @@ pub unsafe fn fchmodat<P: AsRef<Path>>(dirfd: i32, filename: P, mode: mode_t) ->
 /// # Example
 ///
 /// ```
-/// let filename = format!("/tmp/nc-fchown-{}", unsafe { nc::getpid() });
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let filename = tmpdir.path().join("nc-fchown");
+/// let filename = filename.to_str().unwrap();
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
-///         filename.as_str(),
+///         filename,
 ///         nc::O_CREAT | nc::O_WRONLY | nc::O_TRUNC,
 ///         0o644
 ///     )
@@ -1220,7 +1268,7 @@ pub unsafe fn fchmodat<P: AsRef<Path>>(dirfd: i32, filename: P, mode: mode_t) ->
 /// }
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
-/// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, filename.as_str(), 0) };
+/// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, filename, 0) };
 /// assert!(ret.is_ok());
 /// ```
 pub unsafe fn fchown(fd: i32, user: uid_t, group: gid_t) -> Result<(), Errno> {
@@ -1235,11 +1283,13 @@ pub unsafe fn fchown(fd: i32, user: uid_t, group: gid_t) -> Result<(), Errno> {
 /// # Example
 ///
 /// ```
-/// let filename = format!("/tmp/nc-fchownat-{}", unsafe { nc::getpid() });
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let filename = tmpdir.path().join("nc-fchownat");
+/// let filename = filename.to_str().unwrap();
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
-///         filename.as_str(),
+///         filename,
 ///         nc::O_CREAT | nc::O_WRONLY | nc::O_TRUNC,
 ///         0o644
 ///     )
@@ -1248,13 +1298,13 @@ pub unsafe fn fchown(fd: i32, user: uid_t, group: gid_t) -> Result<(), Errno> {
 /// let fd = fd.unwrap();
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
-/// let ret = unsafe { nc::fchownat(nc::AT_FDCWD, filename.as_str(), 0, 0, 0) };
+/// let ret = unsafe { nc::fchownat(nc::AT_FDCWD, filename, 0, 0, 0) };
 /// if unsafe { nc::geteuid() } == 0 {
 ///     assert!(ret.is_ok());
 /// } else {
 ///     assert_eq!(ret, Err(nc::EPERM));
 /// }
-/// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, filename.as_str(), 0) };
+/// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, filename, 0) };
 /// assert!(ret.is_ok());
 /// ```
 pub unsafe fn fchownat<P: AsRef<Path>>(
@@ -1302,7 +1352,9 @@ pub unsafe fn fcntl(fd: i32, cmd: i32, arg: usize) -> Result<i32, Errno> {
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-fdatasync";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-fdatasync");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
@@ -1397,7 +1449,9 @@ pub unsafe fn fhstatfs(fh: &fhandle_t, buf: &mut statfs_t) -> Result<(), Errno> 
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-flock";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-flock");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -1451,7 +1505,8 @@ pub unsafe fn freebsd10_pipe() -> Result<(), Errno> {
 /// # example
 ///
 /// ```
-/// let path = "/tmp";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().to_str().unwrap();
 /// // Open folder directly.
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_PATH, 0) };
 /// assert!(fd.is_ok());
@@ -1524,7 +1579,9 @@ pub unsafe fn fstatfs(fd: i32, buf: &mut statfs_t) -> Result<(), Errno> {
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-fsync";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-fsync");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_CREAT | nc::O_WRONLY, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
@@ -1548,7 +1605,9 @@ pub unsafe fn fsync(fd: i32) -> Result<(), Errno> {
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-ftruncate";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-ftruncate");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -1599,7 +1658,9 @@ pub unsafe fn futimes(fd: i32, times: &[timeval_t; 2]) -> Result<(), Errno> {
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-futimesat";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-futimesat");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();
@@ -2110,7 +2171,9 @@ pub unsafe fn getuid() -> uid_t {
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-ioctl";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-ioctl");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -2521,7 +2584,9 @@ pub unsafe fn lchmod<P: AsRef<Path>>(filename: P, mode: mode_t) -> Result<(), Er
 /// # Example
 ///
 /// ```
-/// let filename = "/tmp/nc-lchown";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let filename = tmpdir.path().join("nc-lchown");
+/// let filename = filename.to_str().unwrap();
 /// let ret = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
@@ -2561,7 +2626,9 @@ pub unsafe fn lgetfh<P: AsRef<Path>>(path: P, fh: &mut fhandle_t) -> Result<(), 
 /// # Example
 ///
 /// ```
-/// let old_filename = "/tmp/nc-link-src";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let old_filename = tmpdir.path().join("nc-link-src");
+/// let old_filename = old_filename.to_str().unwrap();
 /// let ret = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,
@@ -2574,7 +2641,8 @@ pub unsafe fn lgetfh<P: AsRef<Path>>(path: P, fh: &mut fhandle_t) -> Result<(), 
 /// let fd = ret.unwrap();
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
-/// let new_filename = "/tmp/nc-link-dst";
+/// let new_filename = tmpdir.path().join("nc-link-dst");
+/// let new_filename = new_filename.to_str().unwrap();
 /// let ret = unsafe { nc::link(old_filename, new_filename) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, old_filename, 0) };
@@ -2595,13 +2663,16 @@ pub unsafe fn link<P: AsRef<Path>>(old_filename: P, new_filename: P) -> Result<(
 /// # Example
 ///
 /// ```
-/// let old_filename = "/tmp/nc-linkat-src";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let old_filename = tmpdir.path().join("nc-linkat-src");
+/// let old_filename = old_filename.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, old_filename, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
-/// let new_filename = "/tmp/nc-linkat-dst";
+/// let new_filename = tmpdir.path().join("nc-linkat-dst");
+/// let new_filename = new_filename.to_str().unwrap();
 /// let flags = nc::AT_SYMLINK_FOLLOW;
 /// let ret = unsafe { nc::linkat(nc::AT_FDCWD, old_filename, nc::AT_FDCWD,  new_filename, flags) };
 /// assert!(ret.is_ok());
@@ -2746,7 +2817,9 @@ pub unsafe fn minherit(addr: usize, len: size_t, inherit: i32) -> Result<(), Err
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-mkdir";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-mkdir");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::mkdir(path, 0o755) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, path, nc::AT_REMOVEDIR) };
@@ -2764,7 +2837,9 @@ pub unsafe fn mkdir<P: AsRef<Path>>(filename: P, mode: mode_t) -> Result<(), Err
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-mkdir";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-mkdirat");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::mkdirat(nc::AT_FDCWD, path, 0o755) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, path, nc::AT_REMOVEDIR) };
@@ -2800,7 +2875,9 @@ pub unsafe fn mkfifoat<P: AsRef<Path>>(dfd: i32, path: P, mode: mode_t) -> Resul
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-mknodat";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-mknodat");
+/// let path = path.to_str().unwrap();
 /// // Create a named pipe.
 /// let ret = unsafe { nc::mknodat(nc::AT_FDCWD, path, nc::S_IFIFO | nc::S_IRUSR | nc::S_IWUSR, 0) };
 /// assert!(ret.is_ok());
@@ -2935,7 +3012,9 @@ pub unsafe fn modstat(modid: i32, stat: &mut module_stat_t) -> Result<(), Errno>
 /// # Example
 ///
 /// ```
-/// let target_dir = "/tmp/nc-mount";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let target_dir = tmpdir.path().join("nc-mount");
+/// let target_dir = target_dir.to_str().unwrap();
 /// let ret = unsafe { nc::mkdirat(nc::AT_FDCWD, target_dir, 0o755) };
 /// assert!(ret.is_ok());
 ///
@@ -3620,7 +3699,9 @@ pub unsafe fn ptrace(request: i32, pid: pid_t, addr: usize, data: usize) -> Resu
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-pwrite64";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-pwrite64");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -3665,7 +3746,9 @@ pub unsafe fn pwrite(fd: i32, buf: usize, count: size_t, offset: off_t) -> Resul
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
 ///
-/// let path_out = "/tmp/nc-pwritev";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path_out = tmpdir.path().join("nc-pwritev");
+/// let path_out = path_out.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path_out, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -3731,7 +3814,9 @@ pub unsafe fn read(fd: i32, buf_ptr: usize, count: size_t) -> Result<ssize_t, Er
 ///
 /// ```
 /// let oldname = "/etc/passwd";
-/// let newname = "/tmp/nc-readlink";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let newname = tmpdir.path().join("nc-readlink");
+/// let newname = newname.to_str().unwrap();
 /// let ret = unsafe { nc::symlinkat(oldname, nc::AT_FDCWD, newname) };
 /// assert!(ret.is_ok());
 /// let mut buf = [0_u8; nc::PATH_MAX as usize];
@@ -3761,7 +3846,9 @@ pub unsafe fn readlink<P: AsRef<Path>>(
 ///
 /// ```
 /// let oldname = "/etc/passwd";
-/// let newname = "/tmp/nc-readlinkat";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let newname = tmpdir.path().join("nc-readlinkat");
+/// let newname = newname.to_str().unwrap();
 /// let ret = unsafe { nc::symlinkat(oldname, nc::AT_FDCWD, newname) };
 /// assert!(ret.is_ok());
 /// let mut buf = [0_u8; nc::PATH_MAX as usize];
@@ -3883,13 +3970,16 @@ pub unsafe fn recvmsg(sockfd: i32, msg: &mut msghdr_t, flags: i32) -> Result<ssi
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-rename";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-rename");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
-/// let new_path = "/tmp/nc-rename-new";
+/// let new_path = tmpdir.path().join("nc-rename-new");
+/// let new_path = new_path.to_str().unwrap();
 /// let ret = unsafe { nc::rename(path, new_path) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, new_path, 0) };
@@ -3908,13 +3998,16 @@ pub unsafe fn rename<P: AsRef<Path>>(oldfilename: P, newfilename: P) -> Result<(
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-renameat";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-renameat");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
-/// let new_path = "/tmp/nc-renameat-new";
+/// let new_path = tmpdir.path().join("nc-renameat-new");
+/// let new_path = new_path.to_str().unwrap();
 /// let ret = unsafe { nc::renameat(nc::AT_FDCWD, path, nc::AT_FDCWD, new_path) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, new_path, 0) };
@@ -3953,7 +4046,9 @@ pub unsafe fn rfork(flags: i32) -> Result<pid_t, Errno> {
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-rmdir";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-rmdir");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::mkdirat(nc::AT_FDCWD, path, 0o755) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::rmdir(path) };
@@ -4900,7 +4995,9 @@ pub unsafe fn swapon<P: AsRef<Path>>(filename: P, flags: i32) -> Result<(), Errn
 ///
 /// ```
 /// let oldname = "/etc/passwd";
-/// let newname = "/tmp/nc-symlink";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let newname = tmpdir.path().join("nc-symlink");
+/// let newname = newname.to_str().unwrap();
 /// let ret = unsafe { nc::symlink(oldname, newname) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, newname,0 ) };
@@ -4920,7 +5017,9 @@ pub unsafe fn symlink<P: AsRef<Path>>(oldname: P, newname: P) -> Result<(), Errn
 ///
 /// ```
 /// let oldname = "/etc/passwd";
-/// let newname = "/tmp/nc-symlinkat";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let newname = tmpdir.path().join("nc-symlinkat");
+/// let newname = newname.to_str().unwrap();
 /// let ret = unsafe { nc::symlinkat(oldname, nc::AT_FDCWD, newname) };
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, newname, 0) };
@@ -5025,7 +5124,9 @@ pub unsafe fn thr_wake(id: isize) -> Result<(), Errno> {
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-truncate";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-truncate");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -5065,7 +5166,9 @@ pub unsafe fn umask(mode: mode_t) -> Result<mode_t, Errno> {
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-unlink";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-unlink");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -5085,13 +5188,15 @@ pub unsafe fn unlink<P: AsRef<Path>>(filename: P) -> Result<(), Errno> {
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-unlinkat";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-unlinkat");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
-/// // /tmp folder is not empty, so this call always returns error.
+/// // path is a regular file, so removing it as a directory fails.
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, path, nc::AT_REMOVEDIR) };
 /// assert!(ret.is_err());
 /// let ret = unsafe { nc::unlinkat(nc::AT_FDCWD, path, 0) };
@@ -5110,7 +5215,9 @@ pub unsafe fn unlinkat<P: AsRef<Path>>(dfd: i32, filename: P, flag: i32) -> Resu
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-utimesat";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-utimesat");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -5151,7 +5258,9 @@ pub unsafe fn utimensat<P: AsRef<Path>>(
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-utimes";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-utimes");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -5259,7 +5368,9 @@ pub unsafe fn wait6(
 /// # Example
 ///
 /// ```
-/// let path = "/tmp/nc-write";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-write");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_CREAT | nc::O_WRONLY, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
@@ -5303,7 +5414,9 @@ pub unsafe fn write(fd: i32, buf_ptr: usize, count: size_t) -> Result<ssize_t, E
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
 ///
-/// let path_out = "/tmp/nc-writev";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path_out = tmpdir.path().join("nc-writev");
+/// let path_out = path_out.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path_out, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();

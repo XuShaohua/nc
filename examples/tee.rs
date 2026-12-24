@@ -59,7 +59,13 @@
 /// }
 /// ```
 fn main() {
-    let output_file = "/tmp/nc-splice";
+    let Ok(tmpdir) = tempfile::tempdir() else {
+        return;
+    };
+    let output_file = tmpdir.path().join("nc-splice");
+    let Some(output_file) = output_file.to_str() else {
+        return;
+    };
     let ret = unsafe {
         nc::openat(
             nc::AT_FDCWD,

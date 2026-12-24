@@ -3,13 +3,16 @@
 /// # Examples
 ///
 /// ```
-/// let old_filename = "/tmp/nc-linkat-src";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let old_filename = tmpdir.path().join("nc-linkat-src");
+/// let old_filename = old_filename.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, old_filename, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();
 /// let ret = unsafe { nc::close(fd) };
 /// assert!(ret.is_ok());
-/// let new_filename = "/tmp/nc-linkat-dst";
+/// let new_filename = tmpdir.path().join("nc-linkat-dst");
+/// let new_filename = new_filename.to_str().unwrap();
 /// let flags = nc::AT_SYMLINK_FOLLOW;
 /// let ret = unsafe { nc::linkat(nc::AT_FDCWD, old_filename, nc::AT_FDCWD,  new_filename, flags) };
 /// assert!(ret.is_ok());

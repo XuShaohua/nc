@@ -3,7 +3,9 @@
 /// # Examples
 ///
 /// ```
-/// let target_dir = "/tmp/nc-umount2";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let target_dir = tmpdir.path().join("nc-umount2");
+/// let target_dir = target_dir.to_str().unwrap();
 /// let ret = unsafe { nc::mkdirat(nc::AT_FDCWD, target_dir, 0o755) };
 /// assert!(ret.is_ok());
 ///

@@ -5,7 +5,9 @@
 /// ```
 /// const STDOUT_FD: i32 = 1;
 ///
-/// let path = format!("/tmp/nc-pidfdopen-{}", unsafe { nc::getpid() });
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-pidfdopen");
+/// let path = path.to_str().unwrap();
 ///
 /// // Pipe used by the child to signal that stdout has been redirected.
 /// let mut ready = [-1_i32; 2];
@@ -23,7 +25,7 @@
 ///     let fd = unsafe {
 ///         nc::openat(
 ///             nc::AT_FDCWD,
-///             path.as_str(),
+///             path,
 ///             nc::O_CREAT | nc::O_WRONLY | nc::O_TRUNC,
 ///             0o644,
 ///         )
@@ -46,7 +48,7 @@
 ///     unsafe {
 ///         let _ = nc::nanosleep(&t, None);
 ///         let _ = nc::close(fd);
-///         let _ = nc::unlinkat(nc::AT_FDCWD, path.as_str(), 0);
+///         let _ = nc::unlinkat(nc::AT_FDCWD, path, 0);
 ///         nc::exit(0);
 ///     }
 /// }
@@ -67,7 +69,7 @@
 ///     unsafe {
 ///         let _ = nc::kill(pid, nc::SIGKILL);
 ///         let _ = nc::wait4(pid, None, 0, None);
-///         let _ = nc::unlinkat(nc::AT_FDCWD, path.as_str(), 0);
+///         let _ = nc::unlinkat(nc::AT_FDCWD, path, 0);
 ///     }
 ///     return;
 /// }
@@ -80,7 +82,7 @@
 ///         let _ = nc::pidfd_send_signal(pidfd, nc::SIGKILL, None, 0);
 ///         let _ = nc::close(pidfd);
 ///         let _ = nc::wait4(pid, None, 0, None);
-///         let _ = nc::unlinkat(nc::AT_FDCWD, path.as_str(), 0);
+///         let _ = nc::unlinkat(nc::AT_FDCWD, path, 0);
 ///     }
 ///     return;
 /// }
@@ -99,7 +101,7 @@
 /// assert!(ret.is_ok());
 /// let ret = unsafe { nc::wait4(pid, None, 0, None) };
 /// assert!(ret.is_ok());
-/// let _ = unsafe { nc::unlinkat(nc::AT_FDCWD, path.as_str(), 0) };
+/// let _ = unsafe { nc::unlinkat(nc::AT_FDCWD, path, 0) };
 /// ```
 pub unsafe fn pidfd_getfd(pidfd: i32, target_fd: i32, flags: u32) -> Result<i32, Errno> {
     let pidfd = pidfd as usize;

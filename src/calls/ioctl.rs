@@ -3,7 +3,9 @@
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-ioctl";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-ioctl");
+/// let path = path.to_str().unwrap();
 /// let ret = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(ret.is_ok());
 /// let fd = ret.unwrap();

@@ -3,7 +3,9 @@
 /// # Examples
 ///
 /// ```
-/// let filename = "/tmp/nc-fchmod";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let filename = tmpdir.path().join("nc-fchmod");
+/// let filename = filename.to_str().unwrap();
 /// let fd = unsafe {
 ///     nc::openat(
 ///         nc::AT_FDCWD,

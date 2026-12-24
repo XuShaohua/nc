@@ -3,7 +3,13 @@
 // in the LICENSE file.
 
 fn main() {
-    let target_dir = "/tmp/nc-mount";
+    let Ok(tmpdir) = tempfile::tempdir() else {
+        return;
+    };
+    let target_dir = tmpdir.path().join("nc-mount");
+    let Some(target_dir) = target_dir.to_str() else {
+        return;
+    };
     let ret = unsafe { nc::mkdirat(nc::AT_FDCWD, target_dir, 0o755) };
     assert!(ret.is_ok());
 

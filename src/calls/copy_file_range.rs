@@ -3,14 +3,17 @@
 /// # Examples
 ///
 /// ```
-/// let path_in = "/tmp/nc-copy-file-range.in";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path_in = tmpdir.path().join("nc-copy-file-range.in");
+/// let path_in = path_in.to_str().unwrap();
 /// let fd_in = unsafe { nc::openat(nc::AT_FDCWD, path_in, nc::O_RDWR | nc::O_CREAT, 0o644) };
 /// assert!(fd_in.is_ok());
 /// let fd_in = fd_in.unwrap();
 /// let msg = b"Hello, rust";
 /// let ret = unsafe { nc::write(fd_in, msg) };
 /// assert_eq!(ret, Ok(msg.len() as nc::ssize_t));
-/// let path_out = "/tmp/nc-copy-file-range.out";
+/// let path_out = tmpdir.path().join("nc-copy-file-range.out");
+/// let path_out = path_out.to_str().unwrap();
 /// let fd_out = unsafe { nc::openat(nc::AT_FDCWD, path_out, nc::O_WRONLY | nc::O_CREAT, 0o644) };
 /// assert!(fd_out.is_ok());
 /// let fd_out = fd_out.unwrap();

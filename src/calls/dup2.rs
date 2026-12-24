@@ -4,7 +4,9 @@
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-dup2-file";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-dup2-file");
+/// let path = path.to_str().unwrap();
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_CREAT | nc::O_WRONLY | nc::O_TRUNC, 0o644) };
 /// assert!(fd.is_ok());
 /// let fd = fd.unwrap();

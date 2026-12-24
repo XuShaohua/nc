@@ -19,14 +19,23 @@
 /// ```
 /// const STDOUT_FD: i32 = 1;
 ///
-/// let pid = unsafe { nc::fork() };
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-pidfdopen");
+/// let path = path.to_str().unwrap();
 ///
+/// // Pipe used by the child to signal that stdout has been redirected.
+/// let mut ready = [-1_i32; 2];
+/// let ret = unsafe { nc::pipe2(&mut ready, 0) };
+/// assert!(ret.is_ok());
+///
+/// let pid = unsafe { nc::fork() };
 /// assert!(pid.is_ok());
 /// let pid = pid.unwrap();
 /// if pid == 0 {
-///     let curr_pid = unsafe { nc::getpid() };
-///     println!("In child process, pid: {}", curr_pid);
-///     let path = "/tmp/nc-pidfdopen";
+///     let ret = unsafe { nc::close(ready[0]) };
+///     assert!(ret.is_ok());
+///
+///     println!("In child process, pid: {}", unsafe { nc::getpid() });
 ///     let fd = unsafe {
 ///         nc::openat(
 ///             nc::AT_FDCWD,
@@ -41,40 +50,54 @@
 ///     assert!(ret.is_ok());
 ///     println!("[child] stdout redirected to file!");
 ///
+///     let b = [b'x'];
+///     let ret = unsafe { nc::write(ready[1], &b) };
+///     assert_eq!(ret, Ok(1));
+///
+///     // Stay alive until the parent kills this process.
 ///     let t = nc::timespec_t {
-///         tv_sec: 2,
+///         tv_sec: 10,
 ///         tv_nsec: 0,
 ///     };
 ///     unsafe {
-///         let ret = nc::nanosleep(&t, None);
-///         assert!(ret.is_ok());
-///         let ret = nc::close(fd);
-///         assert!(ret.is_ok());
-///         let ret = nc::unlinkat(nc::AT_FDCWD, path, 0);
-///         assert!(ret.is_ok());
+///         let _ = nc::nanosleep(&t, None);
+///         let _ = nc::close(fd);
 ///         nc::exit(0);
 ///     }
 /// }
 ///
-/// println!("[parent] child pid: {}", pid);
-///
-/// let t = nc::timespec_t {
-///     tv_sec: 2,
-///     tv_nsec: 0,
-/// };
-/// let ret = unsafe { nc::nanosleep(&t, None) };
+/// let ret = unsafe { nc::close(ready[1]) };
+/// assert!(ret.is_ok());
+/// let mut buf = [0_u8; 1];
+/// let ret = unsafe { nc::read(ready[0], &mut buf) };
+/// assert_eq!(ret, Ok(1));
+/// let ret = unsafe { nc::close(ready[0]) };
 /// assert!(ret.is_ok());
 ///
+/// println!("[parent] child pid: {}", pid);
+///
 /// let pidfd = unsafe { nc::pidfd_open(pid, 0) };
-/// assert!(pidfd.is_ok());
+/// if pidfd == Err(nc::errno::ENOSYS) {
+///     eprintln!("PIDFD_OPEN syscall not supported in this system");
+///     unsafe {
+///         let _ = nc::kill(pid, nc::SIGKILL);
+///         let _ = nc::wait4(pid, None, 0, None);
+///     }
+///     return;
+/// }
 /// let pidfd = pidfd.unwrap();
 ///
-/// let ret = unsafe { nc::pidfd_getfd(pidfd, STDOUT_FD, 0) };
-/// println!("ret: {:?}", ret);
-/// if let Err(errno) = ret {
-///     eprintln!("pidfd_getfd() failed, err: {}", nc::strerror(errno));
+/// let child_stdout_fd = unsafe { nc::pidfd_getfd(pidfd, STDOUT_FD, 0) };
+/// if child_stdout_fd == Err(nc::errno::ENOSYS) {
+///     eprintln!("PIDFD_GETFD syscall not supported in this system");
+///     unsafe {
+///         let _ = nc::close(pidfd);
+///         let _ = nc::kill(pid, nc::SIGKILL);
+///         let _ = nc::wait4(pid, None, 0, None);
+///     }
+///     return;
 /// }
-/// let child_stdout_fd = ret.unwrap();
+/// let child_stdout_fd = child_stdout_fd.unwrap();
 /// let msg = b"Hello, msg from parent process\n";
 /// let ret = unsafe { nc::write(child_stdout_fd, msg) };
 /// assert!(ret.is_ok());
@@ -82,17 +105,13 @@
 /// assert_eq!(nwrite as usize, msg.len());
 ///
 /// let ret = unsafe { nc::pidfd_send_signal(pidfd, nc::SIGKILL, None, 0) };
-/// println!("ret: {:?}", ret);
-/// if let Err(errno) = ret {
-///     eprintln!("pidfd_send_signal() failed, err: {}", nc::strerror(errno));
-/// }
-///
-/// unsafe {
-///     let ret = nc::close(pidfd);
-///     assert!(ret.is_ok());
-///     let ret = nc::close(child_stdout_fd);
-///     assert!(ret.is_ok());
-/// }
+/// assert!(ret.is_ok());
+/// let ret = unsafe { nc::close(pidfd) };
+/// assert!(ret.is_ok());
+/// let ret = unsafe { nc::close(child_stdout_fd) };
+/// assert!(ret.is_ok());
+/// let ret = unsafe { nc::wait4(pid, None, 0, None) };
+/// assert!(ret.is_ok());
 /// ```
 pub unsafe fn pidfd_send_signal(
     pidfd: i32,

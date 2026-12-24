@@ -3,7 +3,13 @@
 // in the LICENSE file.
 
 fn main() -> Result<(), nc::Errno> {
-    let path = "/tmp/hello.rs";
+    let Ok(tmpdir) = tempfile::tempdir() else {
+        return Ok(());
+    };
+    let path = tmpdir.path().join("hello.rs");
+    let Some(path) = path.to_str() else {
+        return Ok(());
+    };
 
     #[cfg(target_os = "freebsd")]
     let fd = unsafe {

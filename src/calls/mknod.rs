@@ -3,7 +3,9 @@
 /// # Examples
 ///
 /// ```
-/// let path = "/tmp/nc-mknod";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().join("nc-mknod");
+/// let path = path.to_str().unwrap();
 /// // Create a named pipe.
 /// let ret = unsafe { nc::mknod(path, nc::S_IFIFO | nc::S_IRUSR | nc::S_IWUSR, 0) };
 /// assert!(ret.is_ok());

@@ -3,7 +3,8 @@
 /// # example
 ///
 /// ```
-/// let path = "/tmp";
+/// let tmpdir = tempfile::tempdir().unwrap();
+/// let path = tmpdir.path().to_str().unwrap();
 /// // Open folder directly.
 /// let fd = unsafe { nc::openat(nc::AT_FDCWD, path, nc::O_PATH, 0) };
 /// assert!(fd.is_ok());

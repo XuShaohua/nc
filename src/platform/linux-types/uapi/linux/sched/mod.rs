@@ -9,8 +9,6 @@ mod sched_types;
 pub use cpu::*;
 pub use sched_types::*;
 
-use crate::uintptr_t;
-
 /// cloning flags:
 /// signal mask to be sent at exit
 pub const CSIGNAL: i32 = 0x0000_00ff;
@@ -106,7 +104,11 @@ pub struct clone_args_t {
     /// Note, @stack is expected to point to the lowest address.
     /// The stack direction will be determined by the kernel and
     /// set up appropriately based on `@stack_size`.
-    pub stack: uintptr_t,
+    #[cfg(target_pointer_width = "64")]
+    pub stack: usize,
+    /// The stack field is defined as `u64` in `uapi/linux/sched.h`.
+    #[cfg(not(target_pointer_width = "64"))]
+    pub stack: u64,
 
     /// The size of the stack for the child process.
     pub stack_size: u64,
@@ -159,3 +161,17 @@ pub const SCHED_FLAG_DL_OVERRUN: i32 = 0x04;
 
 pub const SCHED_FLAG_ALL: i32 =
     SCHED_FLAG_RESET_ON_FORK | SCHED_FLAG_RECLAIM | SCHED_FLAG_DL_OVERRUN;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn clone_args_layout() {
+        assert_eq!(core::mem::size_of::<clone_args_t>(), CLONE_ARGS_SIZE_VER2);
+        assert_eq!(core::mem::offset_of!(clone_args_t, flags), 0);
+        assert_eq!(core::mem::offset_of!(clone_args_t, stack), 40);
+        assert_eq!(core::mem::offset_of!(clone_args_t, stack_size), 48);
+        assert_eq!(core::mem::offset_of!(clone_args_t, cgroup), 80);
+    }
+}

@@ -1,6 +1,6 @@
 [package]
 name = "nc"
-version = "0.9.8"
+version = "0.9.9"
 authors = ["Xu Shaohua <shaohua@biofan.org>"]
 readme = "README.md"
 repository = "https://github.com/xushaohua/nc"

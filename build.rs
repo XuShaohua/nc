@@ -54,12 +54,14 @@ fn check_sa_restorer(target_arch: &str) {
     println!("cargo:rustc-check-cfg=cfg(nc_has_sa_restorer)");
 
     // Some architectures do not contain sa_restorer property in sa_sigaction_t.
+    // - loongarch64
     // - mips
     // - mipsel
     // - mips64
     // - mips64el
     // - riscv64
-    if target_arch != "mips"
+    if target_arch != "loongarch64"
+        && target_arch != "mips"
         && target_arch != "mipsel"
         && target_arch != "mips64"
         && target_arch != "mips64el"

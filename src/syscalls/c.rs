@@ -9,7 +9,7 @@
 use super::types::{check_errno, Errno, Sysno};
 
 #[link(name = "syscall", kind = "static")]
-extern "C" {
+unsafe extern "C" {
     pub fn __syscall0(n: usize) -> usize;
 
     pub fn __syscall1(n: usize, a1: usize) -> usize;
@@ -35,25 +35,25 @@ extern "C" {
 
 #[inline]
 pub unsafe fn syscall0(n: Sysno) -> Result<usize, Errno> {
-    let ret = unsafe { __syscall0(n); }
+    let ret = unsafe { __syscall0(n) };
     check_errno(ret)
 }
 
 #[inline]
 pub unsafe fn syscall1(n: Sysno, a1: usize) -> Result<usize, Errno> {
-    let ret = unsafe { __syscall1(n, a1); }
+    let ret = unsafe { __syscall1(n, a1) };
     check_errno(ret)
 }
 
 #[inline]
 pub unsafe fn syscall2(n: Sysno, a1: usize, a2: usize) -> Result<usize, Errno> {
-    let ret = unsafe { __syscall2(n, a1, a2); }
+    let ret = unsafe { __syscall2(n, a1, a2) };
     check_errno(ret)
 }
 
 #[inline]
 pub unsafe fn syscall3(n: Sysno, a1: usize, a2: usize, a3: usize) -> Result<usize, Errno> {
-    let ret = unsafe { __syscall3(n, a1, a2, a3); }
+    let ret = unsafe { __syscall3(n, a1, a2, a3) };
     check_errno(ret)
 }
 
@@ -65,7 +65,7 @@ pub unsafe fn syscall4(
     a3: usize,
     a4: usize,
 ) -> Result<usize, Errno> {
-    let ret = unsafe { __syscall4(n, a1, a2, a3, a4); }
+    let ret = unsafe { __syscall4(n, a1, a2, a3, a4) };
     check_errno(ret)
 }
 
@@ -78,7 +78,7 @@ pub unsafe fn syscall5(
     a4: usize,
     a5: usize,
 ) -> Result<usize, Errno> {
-    let ret = unsafe { __syscall5(n, a1, a2, a3, a4, a5); }
+    let ret = unsafe { __syscall5(n, a1, a2, a3, a4, a5) };
     check_errno(ret)
 }
 
@@ -92,6 +92,6 @@ pub unsafe fn syscall6(
     a5: usize,
     a6: usize,
 ) -> Result<usize, Errno> {
-    let ret = unsafe { __syscall6(n, a1, a2, a3, a4, a5, a6); }
+    let ret = unsafe { __syscall6(n, a1, a2, a3, a4, a5, a6) };
     check_errno(ret)
 }
